@@ -1,0 +1,1134 @@
+{
+  "clusters": [
+    {
+      "id": "tenses",
+      "name": "Zeiten & Aspekte",
+      "icon": "⏱️",
+      "color": "#4f46e5"
+    },
+    {
+      "id": "conditionals",
+      "name": "Bedingungssätze & Hypothesen",
+      "icon": "🔀",
+      "color": "#0891b2"
+    },
+    {
+      "id": "nouns",
+      "name": "Nomen, Artikel & Pronomen",
+      "icon": "🏷️",
+      "color": "#059669"
+    },
+    {
+      "id": "verbs",
+      "name": "Verben, Infinitiv & Modals",
+      "icon": "⚡",
+      "color": "#d97706"
+    },
+    {
+      "id": "syntax",
+      "name": "Satzbau, Passiv & Indirekte Rede",
+      "icon": "🏗️",
+      "color": "#7c3aed"
+    },
+    {
+      "id": "connectors",
+      "name": "Präpositionen & Verknüpfungen",
+      "icon": "🔗",
+      "color": "#dc2626"
+    }
+  ],
+  "topics": [
+    {
+      "id": "g_pres_simple_cont",
+      "cluster": "tenses",
+      "level": "A1",
+      "title": "Present Simple vs. Present Continuous",
+      "rule": "Present Simple für Routinen, Fakten und Gewohnheiten (he/she/it + -s). Present Continuous (am/is/are + -ing) für Handlungen genau jetzt oder vorübergehende Phasen.",
+      "pitfall": "Im Deutschen reicht oft das Präsens ('Ich arbeite gerade'). Im Englischen brauchst du für 'gerade jetzt' zwingend die -ing-Form!",
+      "examples": [
+        {
+          "en": "I usually cycle to work, but today I am taking the train.",
+          "de": "Normalerweise fahre ich mit dem Rad zur Arbeit, aber heute nehme ich den Zug."
+        },
+        {
+          "en": "She speaks three languages fluently.",
+          "de": "Sie spricht drei Sprachen fließend."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "Look outside! It ___ heavily right now.",
+          "opts": [
+            "rains",
+            "is raining",
+            "rain",
+            "has rained"
+          ],
+          "ans": "is raining",
+          "exp": "Signalwort 'Look!' / 'right now' → Present Continuous."
+        },
+        {
+          "kind": "gap",
+          "q": "He ___ (drink) green tea every morning.",
+          "ans": [
+            "drinks"
+          ],
+          "exp": "Gewohnheit ('every morning') + 3. Person Singular → drinks."
+        },
+        {
+          "kind": "mc",
+          "q": "I ___ what you mean, even if I disagree.",
+          "opts": [
+            "am understanding",
+            "understand",
+            "understands",
+            "understanding"
+          ],
+          "ans": "understand",
+          "exp": "Zustandsverben (understand, know, believe) stehen nicht im Continuous."
+        }
+      ]
+    },
+    {
+      "id": "g_past_simple_cont",
+      "cluster": "tenses",
+      "level": "A2",
+      "title": "Past Simple vs. Past Continuous",
+      "rule": "Past Simple für abgeschlossene Handlungen in der Vergangenheit (yesterday, in 2024). Past Continuous (was/were + -ing) für laufende Hintergrundhandlungen, die unterbrochen werden.",
+      "pitfall": "Bei 'while' steht meist Past Continuous (Hintergrund), bei 'when' oft das plötzliche Ereignis im Past Simple.",
+      "examples": [
+        {
+          "en": "I was cooking curry when the doorbell rang.",
+          "de": "Ich kochte gerade Curry, als es an der Tür klingelte."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "While we ___ through the park, it suddenly started to hail.",
+          "opts": [
+            "walked",
+            "were walking",
+            "have walked",
+            "walk"
+          ],
+          "ans": "were walking",
+          "exp": "Laufende Hintergrundhandlung mit 'while' → Past Continuous."
+        },
+        {
+          "kind": "gap",
+          "q": "Yesterday I ___ (buy) a new paddle for pickleball.",
+          "ans": [
+            "bought"
+          ],
+          "exp": "Abgeschlossene Vergangenheit ('yesterday') → unregelmäßig: bought."
+        },
+        {
+          "kind": "mc",
+          "q": "What ___ at 8 p.m. last night when I called?",
+          "opts": [
+            "did you do",
+            "were you doing",
+            "have you done",
+            "you did"
+          ],
+          "ans": "were you doing",
+          "exp": "Laufende Handlung zu einem exakten Zeitpunkt in der Vergangenheit."
+        }
+      ]
+    },
+    {
+      "id": "g_pres_perf_past",
+      "cluster": "tenses",
+      "level": "B1",
+      "title": "Present Perfect vs. Past Simple",
+      "rule": "Present Perfect (have/has + V3) verbindet Vergangenheit mit Gegenwart (since, for, yet, already, ever). Past Simple steht bei festem, abgeschlossenem Zeitpunkt (yesterday, last week, ago).",
+      "pitfall": "Im Deutschen sagen wir 'Gestern habe ich ihn gesehen'. Im Englischen ist 'Yesterday I have seen him' FALSCH → 'Yesterday I saw him'!",
+      "examples": [
+        {
+          "en": "I have lived in Frankfurt since 2019.",
+          "de": "Ich wohne seit 2019 in Frankfurt (und wohne dort noch immer)."
+        },
+        {
+          "en": "I moved to Frankfurt in 2019.",
+          "de": "Ich bin 2019 nach Frankfurt gezogen (abgeschlossener Zeitpunkt)."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "I ___ my keys three times this week already.",
+          "opts": [
+            "lost",
+            "have lost",
+            "was losing",
+            "lose"
+          ],
+          "ans": "have lost",
+          "exp": "'this week' ist noch nicht vorbei + 'already' → Present Perfect."
+        },
+        {
+          "kind": "gap",
+          "q": "She ___ (visit) Leipzig in May last year.",
+          "ans": [
+            "visited"
+          ],
+          "exp": "Fester vergangener Zeitpunkt ('in May last year') → Past Simple."
+        },
+        {
+          "kind": "mc",
+          "q": "How long ___ your current bicycle?",
+          "opts": [
+            "do you have",
+            "have you had",
+            "did you have",
+            "are you having"
+          ],
+          "ans": "have you had",
+          "exp": "Zustand dauert bis in die Gegenwart an → Present Perfect."
+        }
+      ]
+    },
+    {
+      "id": "g_pres_perf_cont",
+      "cluster": "tenses",
+      "level": "B2",
+      "title": "Present Perfect Continuous",
+      "rule": "have/has been + -ing betont die Dauer oder sichtbare Spuren einer noch andauernden (oder gerade beendeten) Aktivität.",
+      "pitfall": "Nicht 'I learn English since 2 years', sondern 'I have been learning English for two years'!",
+      "examples": [
+        {
+          "en": "I have been practicing English for twenty minutes.",
+          "de": "Ich übe seit zwanzig Minuten Englisch."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "You look exhausted! What ___ all afternoon?",
+          "opts": [
+            "have you done",
+            "have you been doing",
+            "did you do",
+            "are you doing"
+          ],
+          "ans": "have you been doing",
+          "exp": "Sichtbares Ergebnis einer länger andauernden Aktivität → Present Perfect Continuous."
+        },
+        {
+          "kind": "gap",
+          "q": "It has ___ (rain) nonstop since Tuesday.",
+          "ans": [
+            "been raining"
+          ],
+          "exp": "Dauer bis jetzt ('since Tuesday') → has been raining."
+        },
+        {
+          "kind": "mc",
+          "q": "How many pages ___ so far today?",
+          "opts": [
+            "have you been reading",
+            "have you read",
+            "did you read",
+            "were you reading"
+          ],
+          "ans": "have you read",
+          "exp": "Bei konkreter Menge/Anzahl ('how many') steht Present Perfect Simple."
+        }
+      ]
+    },
+    {
+      "id": "g_past_perfect",
+      "cluster": "tenses",
+      "level": "B2",
+      "title": "Past Perfect (Vorvergangenheit)",
+      "rule": "had + V3 beschreibt eine Handlung, die VOR einem anderen Ereignis in der Vergangenheit bereits abgeschlossen war.",
+      "pitfall": "Nur nötig, wenn die zeitliche Reihenfolge sonst unklar wäre oder explizit 'by the time / before / after' betont wird.",
+      "examples": [
+        {
+          "en": "By the time we reached the platform, the train had already left.",
+          "de": "Als wir den Bahnsteig erreichten, war der Zug bereits abgefahren."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "When I opened the app, I realized I ___ to export my backup.",
+          "opts": [
+            "forgot",
+            "had forgotten",
+            "have forgotten",
+            "was forgetting"
+          ],
+          "ans": "had forgotten",
+          "exp": "Das Vergessen geschah vor dem Öffnen der App → Past Perfect."
+        },
+        {
+          "kind": "gap",
+          "q": "She ___ (never / see) such a clear chart before that meeting.",
+          "ans": [
+            "had never seen"
+          ],
+          "exp": "Vorvergangenheit vor 'that meeting' → had never seen."
+        },
+        {
+          "kind": "mc",
+          "q": "After he ___ the bug, all tabs loaded instantly.",
+          "opts": [
+            "fixes",
+            "had fixed",
+            "has fixed",
+            "was fixing"
+          ],
+          "ans": "had fixed",
+          "exp": "Abgeschlossene Vorhandlung nach 'after' → Past Perfect."
+        }
+      ]
+    },
+    {
+      "id": "g_future_forms",
+      "cluster": "tenses",
+      "level": "B1",
+      "title": "Future Forms (will / going to / Present Continuous)",
+      "rule": "'will' für spontane Entschlüsse & Vorhersagen; 'going to' für gefasste Pläne & sichtbare Anzeichen; Present Continuous für fest vereinbarte Termine.",
+      "pitfall": "Im Englischen nicht immer 'will' für Pläne nehmen! Für feste Verabredungen klingt 'I'm meeting Sarah at 7' viel natürlicher.",
+      "examples": [
+        {
+          "en": "Oh, the tea is empty – I'll make a fresh pot.",
+          "de": "Oh, der Tee ist leer – ich mache eine frische Kanne (spontan)."
+        },
+        {
+          "en": "We're meeting at the station at six.",
+          "de": "Wir treffen uns um sechs am Bahnhof (fester Termin)."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "Wait, your bag looks heavy – I ___ you carry it.",
+          "opts": [
+            "am going to help",
+            "will help",
+            "am helping",
+            "help"
+          ],
+          "ans": "will help",
+          "exp": "Spontanes Hilfsangebot → will."
+        },
+        {
+          "kind": "mc",
+          "q": "Look at those dark clouds! It ___ any minute.",
+          "opts": [
+            "will rain",
+            "is going to rain",
+            "rains",
+            "is raining"
+          ],
+          "ans": "is going to rain",
+          "exp": "Sichtbares Anzeichen in der Gegenwart → going to."
+        },
+        {
+          "kind": "gap",
+          "q": "I ___ (see) my dentist at 10 a.m. tomorrow.",
+          "ans": [
+            "am seeing",
+            "'m seeing"
+          ],
+          "exp": "Fester Termin mit Uhrzeit → Present Continuous."
+        }
+      ]
+    },
+    {
+      "id": "g_cond_0_1",
+      "cluster": "conditionals",
+      "level": "A2",
+      "title": "Zero & First Conditional",
+      "rule": "Zero Conditional (If + Present, Present) für Naturgesetze/Allgemeines. First Conditional (If + Present Simple, will + Infinitiv) für reale, wahrscheinliche Zukunft.",
+      "pitfall": "Regel Nummer 1: Kein 'will' im If-Satz! ('If it will rain' ist falsch → 'If it rains').",
+      "examples": [
+        {
+          "en": "If you practice daily, your vocabulary will grow steadily.",
+          "de": "Wenn du täglich übst, wird dein Wortschatz stetig wachsen."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "If the train ___ delayed, we will take the later connection.",
+          "opts": [
+            "will be",
+            "is",
+            "would be",
+            "was"
+          ],
+          "ans": "is",
+          "exp": "Kein 'will' im If-Satz → Present Simple."
+        },
+        {
+          "kind": "gap",
+          "q": "If you heat ice, it ___ (melt).",
+          "ans": [
+            "melts"
+          ],
+          "exp": "Naturgesetz (Zero Conditional) → Present Simple in beiden Teilen."
+        },
+        {
+          "kind": "mc",
+          "q": "Unless you ___ your progress, you might lose it.",
+          "opts": [
+            "save",
+            "will save",
+            "don't save",
+            "saved"
+          ],
+          "ans": "save",
+          "exp": "'Unless' bedeutet 'if not' → danach folgt Present Simple positiv."
+        }
+      ]
+    },
+    {
+      "id": "g_cond_2",
+      "cluster": "conditionals",
+      "level": "B1",
+      "title": "Second Conditional (Irrealis Gegenwart)",
+      "rule": "If + Past Simple, would/could + Infinitiv für unwahrscheinliche oder vorgestellte Situationen in der Gegenwart/Zukunft.",
+      "pitfall": "Kein 'would' im If-Satz! Statt 'If I would have' immer 'If I had'. Bei 'be' ist 'If I were' Standard.",
+      "examples": [
+        {
+          "en": "If I had more free time, I would learn Italian too.",
+          "de": "Wenn ich mehr Freizeit hätte, würde ich auch Italienisch lernen."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "If I ___ you, I would separate the data into JSON files.",
+          "opts": [
+            "am",
+            "was being",
+            "were",
+            "would be"
+          ],
+          "ans": "were",
+          "exp": "Feste Wendung im Second Conditional: 'If I were you'."
+        },
+        {
+          "kind": "gap",
+          "q": "What would you do if you ___ (win) a sabbatical year?",
+          "ans": [
+            "won"
+          ],
+          "exp": "Im If-Satz des Second Conditional steht Past Simple: won."
+        },
+        {
+          "kind": "mc",
+          "q": "She ___ abroad if her company allowed full remote work.",
+          "opts": [
+            "will move",
+            "would move",
+            "moved",
+            "moves"
+          ],
+          "ans": "would move",
+          "exp": "Hauptsatz im Second Conditional → would + Infinitiv."
+        }
+      ]
+    },
+    {
+      "id": "g_cond_3_mixed",
+      "cluster": "conditionals",
+      "level": "C1",
+      "title": "Third & Mixed Conditionals",
+      "rule": "Third Conditional (If + had + V3, would have + V3) für unveränderliche Vergangenheit. Mixed Conditional verbindet vergangene Ursache (had + V3) mit heutiger Folge (would + Infinitiv).",
+      "pitfall": "Häufiger Fehler: 'If I would have known' → richtig ist 'If I had known' (oder invertiert C1: 'Had I known').",
+      "examples": [
+        {
+          "en": "If we had split the files earlier, we would have avoided those bugs.",
+          "de": "Hätten wir die Dateien früher aufgeteilt, hätten wir jene Bugs vermieden."
+        },
+        {
+          "en": "If I had slept better last night, I wouldn't be so tired now.",
+          "de": "Hätte ich letzte Nacht besser geschlafen, wäre ich jetzt nicht so müde (Mixed)."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "If I ___ about the deadline, I would have finished sooner.",
+          "opts": [
+            "knew",
+            "would have known",
+            "had known",
+            "have known"
+          ],
+          "ans": "had known",
+          "exp": "Third Conditional verlangt Past Perfect (had + V3) im If-Satz."
+        },
+        {
+          "kind": "mc",
+          "q": "If he had taken that train, he ___ in Munich right now.",
+          "opts": [
+            "would have been",
+            "would be",
+            "will be",
+            "was"
+          ],
+          "ans": "would be",
+          "exp": "Mixed Conditional: vergangene Bedingung, Folge JETZT ('right now') → would be."
+        },
+        {
+          "kind": "gap",
+          "q": "___ (have) I known the syntax issue, I would have fixed it immediately.",
+          "ans": [
+            "Had"
+          ],
+          "exp": "C1-Inversion ohne 'if': Had I known..."
+        }
+      ]
+    },
+    {
+      "id": "g_wish_regret",
+      "cluster": "conditionals",
+      "level": "B2",
+      "title": "Wish / If only (Wünsche & Bedauern)",
+      "rule": "wish + Past Simple = Wunsch für die Gegenwart; wish + Past Perfect = Bedauern über die Vergangenheit; wish + would = Wunsch, dass sich nerviges Verhalten ändert.",
+      "pitfall": "Nie 'I wish I would have...' für die Gegenwart, sondern 'I wish I had...'!",
+      "examples": [
+        {
+          "en": "I wish I spoke English even more effortlessly.",
+          "de": "Ich wünschte, ich spräche noch müheloser Englisch."
+        },
+        {
+          "en": "If only I had saved a backup before reloading!",
+          "de": "Hätte ich doch vor dem Neuladen ein Backup gespeichert!"
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "I wish I ___ closer to the river.",
+          "opts": [
+            "live",
+            "lived",
+            "would live",
+            "have lived"
+          ],
+          "ans": "lived",
+          "exp": "Wunsch über die Gegenwart → wish + Past Simple."
+        },
+        {
+          "kind": "gap",
+          "q": "She wishes she ___ (not / buy) that fragile phone case yesterday.",
+          "ans": [
+            "hadn't bought",
+            "had not bought"
+          ],
+          "exp": "Bedauern über die Vergangenheit → wish + Past Perfect."
+        },
+        {
+          "kind": "mc",
+          "q": "I wish it ___ raining so we could play pickleball outside!",
+          "opts": [
+            "stops",
+            "would stop",
+            "stopped",
+            "had stopped"
+          ],
+          "ans": "would stop",
+          "exp": "Ungeduldiger Wunsch nach Veränderung in der Zukunft → wish + would."
+        }
+      ]
+    },
+    {
+      "id": "g_articles",
+      "cluster": "nouns",
+      "level": "A2",
+      "title": "Artikel (a / an / the / Nullartikel)",
+      "rule": "'a/an' nach Aussprache (an hour, a university). 'the' für Bestimmtes/Einzigartiges. Kein Artikel bei Verallgemeinerungen im Plural oder bei unzählbaren Begriffen ('Music heals').",
+      "pitfall": "Deutsch 'Das Leben ist kurz' → Englisch OHNE 'the': 'Life is short'!",
+      "examples": [
+        {
+          "en": "Honesty is more useful than flattery.",
+          "de": "Ehrlichkeit ist nützlicher als Schmeichelei."
+        },
+        {
+          "en": "She waited for half an hour at a university cafe.",
+          "de": "Sie wartete eine halbe Stunde in einem Uni-Café."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "That is ___ honest assessment of my level.",
+          "opts": [
+            "a",
+            "an",
+            "the",
+            "-"
+          ],
+          "ans": "an",
+          "exp": "Das H in 'honest' ist stumm → Vokal-Laut → 'an'."
+        },
+        {
+          "kind": "mc",
+          "q": "___ patience is essential when learning idioms.",
+          "opts": [
+            "The",
+            "A",
+            "An",
+            "- (kein Artikel)"
+          ],
+          "ans": "- (kein Artikel)",
+          "exp": "Allgemeiner abstrakter Begriff → Nullartikel."
+        },
+        {
+          "kind": "gap",
+          "q": "He plays ___ guitar and loves listening to ___ jazz. (erstes Wort)",
+          "ans": [
+            "the"
+          ],
+          "exp": "Bei Musikinstrumenten steht meist 'the' (play the guitar)."
+        }
+      ]
+    },
+    {
+      "id": "g_quantifiers",
+      "cluster": "nouns",
+      "level": "B1",
+      "title": "Countable/Uncountable & Quantifiers (much/many/few/little)",
+      "rule": "much / (a) little für Unzählbares (advice, information, time); many / (a) few für Zählbares im Plural. 'a few / a little' = positiv (ein paar/etwas); 'few / little' = negativ (kaum).",
+      "pitfall": "Unzählbar im Englischen: advice, information, news, evidence, feedback, furniture – NIE im Plural!",
+      "examples": [
+        {
+          "en": "She gave me a few helpful tips and a little advice.",
+          "de": "Sie gab mir ein paar hilfreiche Tipps und etwas Rat."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "Could you give me ___ more information about the course?",
+          "opts": [
+            "a few",
+            "many",
+            "some",
+            "an"
+          ],
+          "ans": "some",
+          "exp": "'information' ist unzählbar → 'some' (nicht an/many/a few)."
+        },
+        {
+          "kind": "mc",
+          "q": "Sadly, ___ people actually read the error logs.",
+          "opts": [
+            "a few",
+            "few",
+            "little",
+            "a little"
+          ],
+          "ans": "few",
+          "exp": "Zählbar ('people') + negative Betonung ('Sadly, kaum') → few."
+        },
+        {
+          "kind": "gap",
+          "q": "We don't have ___ (much/many) time left before the timer ends.",
+          "ans": [
+            "much"
+          ],
+          "exp": "'time' ist unzählbar → much."
+        }
+      ]
+    },
+    {
+      "id": "g_comparatives",
+      "cluster": "nouns",
+      "level": "A2",
+      "title": "Adjektive, Adverbien & Vergleiche",
+      "rule": "Adjektive beschreiben Nomen (a quick fix), Adverbien beschreiben Verben/Adjektive (fix it quickly). Vergleiche: short + -er/the -est, long = more/most; 'as ... as' für Gleichheit.",
+      "pitfall": "Vergleiche mit 'than' (nicht 'then' oder 'as'!). Und nach Sinnesverben (look, sound, feel) steht ein Adjektiv: 'You look tired', nicht 'tiredly'.",
+      "examples": [
+        {
+          "en": "Modular code is far more reliable than one giant file.",
+          "de": "Modularer Code ist weitaus zuverlässiger als eine riesige Datei."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "This version loads much ___ than the previous one.",
+          "opts": [
+            "fast",
+            "faster",
+            "more fast",
+            "fastest"
+          ],
+          "ans": "faster",
+          "exp": "Einsilbiges Wort → Steigerung mit -er + than."
+        },
+        {
+          "kind": "gap",
+          "q": "Please speak ___ (slow) so I can shadow your pronunciation.",
+          "ans": [
+            "slowly",
+            "more slowly"
+          ],
+          "exp": "Beschreibt das Verb 'speak' → Adverb: slowly."
+        },
+        {
+          "kind": "mc",
+          "q": "Your idea sounds really ___.",
+          "opts": [
+            "well",
+            "good",
+            "goodly",
+            "betterly"
+          ],
+          "ans": "good",
+          "exp": "Nach Sinnesverb 'sound' steht ein Adjektiv → good."
+        }
+      ]
+    },
+    {
+      "id": "g_gerund_inf",
+      "cluster": "verbs",
+      "level": "B1",
+      "title": "Gerund (-ing) vs. Infinitive (to + Verb)",
+      "rule": "Gerund (-ing) nach Präpositionen (good at doing) sowie nach enjoy, avoid, suggest, finish, mind. Infinitiv mit 'to' nach decide, hope, manage, refuse, promise.",
+      "pitfall": "Bedeutungswechsel! 'stop smoking' = mit dem Rauchen aufhören vs. 'stop to smoke' = anhalten, um zu rauchen.",
+      "examples": [
+        {
+          "en": "I enjoy swimming, and I managed to finish 60 laps.",
+          "de": "Ich schwimme gern und habe es geschafft, 60 Bahnen zu beenden."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "I suggest ___ the vocabulary into a separate JSON file.",
+          "opts": [
+            "to move",
+            "moving",
+            "move",
+            "moved"
+          ],
+          "ans": "moving",
+          "exp": "Nach 'suggest' steht immer das Gerund (-ing)."
+        },
+        {
+          "kind": "gap",
+          "q": "She decided ___ (apply) for the Scrum Master position.",
+          "ans": [
+            "to apply"
+          ],
+          "exp": "Nach 'decide' folgt der to-Infinitiv."
+        },
+        {
+          "kind": "mc",
+          "q": "I'm really looking forward to ___ you next week.",
+          "opts": [
+            "see",
+            "seeing",
+            "seen",
+            "be seeing"
+          ],
+          "ans": "seeing",
+          "exp": "'to' ist hier eine Präposition ('look forward to') → danach zwingend -ing!"
+        }
+      ]
+    },
+    {
+      "id": "g_modals_present",
+      "cluster": "verbs",
+      "level": "B1",
+      "title": "Modalverben (must / have to / should / need)",
+      "rule": "'mustn't' = streng verboten! 'don't have to' = nicht nötig (freiwillig). 'should / ought to' = Empfehlung.",
+      "pitfall": "Klassischer deutscher Fehler: 'Du musst das nicht machen' ist 'You don't have to do that', NICHT 'You mustn't' (das wäre ein Verbot)!",
+      "examples": [
+        {
+          "en": "You don't have to install anything to use GitHub Pages.",
+          "de": "Du musst nichts installieren, um GitHub Pages zu nutzen."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "It's completely optional – you ___ enter an API key.",
+          "opts": [
+            "mustn't",
+            "don't have to",
+            "shouldn't",
+            "cannot"
+          ],
+          "ans": "don't have to",
+          "exp": "'nicht müssen / freiwillig' = don't have to."
+        },
+        {
+          "kind": "mc",
+          "q": "You ___ share your secret API key in a public repository.",
+          "opts": [
+            "don't have to",
+            "mustn't",
+            "needn't",
+            "might not"
+          ],
+          "ans": "mustn't",
+          "exp": "Klares Verbot / Sicherheitswarnung → mustn't."
+        },
+        {
+          "kind": "gap",
+          "q": "You ___ (should) review difficult words at least five times.",
+          "ans": [
+            "should"
+          ],
+          "exp": "Ratschlag/Empfehlung → should."
+        }
+      ]
+    },
+    {
+      "id": "g_modals_past",
+      "cluster": "verbs",
+      "level": "B2",
+      "title": "Modals of Deduction & Past Modals",
+      "rule": "must have + V3 = fast sicher gewesen; might/could have + V3 = möglich gewesen; can't have + V3 = unmöglich gewesen; should have + V3 = hätte tun sollen.",
+      "pitfall": "Das Gegenteil von 'must have been' (Vermutung) ist 'can't have been', nicht 'mustn't have been'!",
+      "examples": [
+        {
+          "en": "A missing brace must have caused the whitescreen.",
+          "de": "Eine fehlende Klammer muss den Whitescreen verursacht haben."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "The lights are off and nobody answered – they ___ left already.",
+          "opts": [
+            "must have",
+            "should have",
+            "can have",
+            "would have"
+          ],
+          "ans": "must have",
+          "exp": "Logische, sehr sichere Schlussfolgerung über die Vergangenheit → must have + V3."
+        },
+        {
+          "kind": "mc",
+          "q": "I ___ backed up my save slot before clearing browser cookies!",
+          "opts": [
+            "must have",
+            "should have",
+            "might have",
+            "can't have"
+          ],
+          "ans": "should have",
+          "exp": "Nachträgliches Bedauern ('hätte sollen') → should have + V3."
+        },
+        {
+          "kind": "gap",
+          "q": "She ___ (can / not) have forgotten – I reminded her ten minutes ago!",
+          "ans": [
+            "can't",
+            "cannot"
+          ],
+          "exp": "Logische Unmöglichkeit in der Vergangenheit → can't have + V3."
+        }
+      ]
+    },
+    {
+      "id": "g_phrasal_verbs",
+      "cluster": "verbs",
+      "level": "B2",
+      "title": "Phrasal Verbs (trennbar vs. untrennbar)",
+      "rule": "Bei trennbaren Phrasal Verbs (figure out, look up, wrap up) MUSS ein Pronomen in die Mitte: 'figure it out' (nicht 'figure out it'). Untrennbare (look after, run into) bleiben zusammen.",
+      "pitfall": "'Turn on it' ist falsch → immer 'Turn it on'!",
+      "examples": [
+        {
+          "en": "Let's figure it out step by step.",
+          "de": "Lass es uns Schritt für Schritt herausfinden."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "That idiom is new to me – I'll ___ in the dictionary.",
+          "opts": [
+            "look up it",
+            "look it up",
+            "look up them",
+            "looking it up"
+          ],
+          "ans": "look it up",
+          "exp": "Pronomen ('it') steht zwingend zwischen Verb und Partikel."
+        },
+        {
+          "kind": "mc",
+          "q": "We need to ___ a sustainable study routine.",
+          "opts": [
+            "come up with",
+            "come with up",
+            "make up to",
+            "get up with"
+          ],
+          "ans": "come up with",
+          "exp": "Dreiteiliges Phrasal Verb: come up with = sich etwas ausdenken."
+        },
+        {
+          "kind": "gap",
+          "q": "Please don't ___ (give) up just because B2 is strict!",
+          "ans": [
+            "give"
+          ],
+          "exp": "give up = aufgeben."
+        }
+      ]
+    },
+    {
+      "id": "g_word_order",
+      "cluster": "syntax",
+      "level": "A2",
+      "title": "Satzbau (SVO, Ort vor Zeit & Häufigkeitsadverbien)",
+      "rule": "Grundregel: Subjekt – Verb – Objekt – Art – Ort – Zeit (Place before Time!). Häufigkeitsadverbien (always, often, never) stehen VOR dem Vollverb, aber NACH 'be'.",
+      "pitfall": "Im Deutschen: 'Ich gehe heute in den Park' (Zeit vor Ort). Im Englischen genau umgekehrt: 'I am going to the park today' (Ort vor Zeit)!",
+      "examples": [
+        {
+          "en": "She always practices in the kitchen in the morning.",
+          "de": "Sie übt morgens immer in der Küche."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "Which sentence has the most natural word order?",
+          "opts": [
+            "I went yesterday to the cinema.",
+            "I went to the cinema yesterday.",
+            "Yesterday went I to the cinema.",
+            "To the cinema I went yesterday."
+          ],
+          "ans": "I went to the cinema yesterday.",
+          "exp": "SVO + Ort vor Zeit ('to the cinema yesterday')."
+        },
+        {
+          "kind": "mc",
+          "q": "Choose the correct position of 'never':",
+          "opts": [
+            "He is never late for training.",
+            "He never is late for training.",
+            "Never he is late for training.",
+            "He is late never for training."
+          ],
+          "ans": "He is never late for training.",
+          "exp": "Häufigkeitsadverb steht NACH einer Form von 'be'."
+        },
+        {
+          "kind": "gap",
+          "q": "Order: 'we / usually / at 7 p.m. / eat dinner' → We ___ eat dinner at 7 p.m.",
+          "ans": [
+            "usually"
+          ],
+          "exp": "Vor dem Vollverb 'eat' steht 'usually'."
+        }
+      ]
+    },
+    {
+      "id": "g_passive",
+      "cluster": "syntax",
+      "level": "B1",
+      "title": "Passiv (Passive Voice)",
+      "rule": "Form von 'be' (in der jeweiligen Zeit) + Past Participle (V3). Genutzt, wenn die Handlung wichtiger ist als der Handelnde (oder der Handelnde unbekannt ist).",
+      "pitfall": "Im Englischen kann auch das indirekte Objekt Subjekt werden: 'I was given a clear explanation' (statt 'Mir wurde...').",
+      "examples": [
+        {
+          "en": "All progress is automatically saved in local storage.",
+          "de": "Der gesamte Fortschritt wird automatisch im Local Storage gespeichert."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "The new module ___ yesterday afternoon.",
+          "opts": [
+            "uploaded",
+            "was uploaded",
+            "has uploaded",
+            "is uploading"
+          ],
+          "ans": "was uploaded",
+          "exp": "Vergangenheit + Passiv ('wurde hochgeladen') → was + V3."
+        },
+        {
+          "kind": "gap",
+          "q": "The vocabulary list can ___ (export) as a JSON file anytime.",
+          "ans": [
+            "be exported"
+          ],
+          "exp": "Modalverb + Passiv → can be + V3."
+        },
+        {
+          "kind": "mc",
+          "q": "Right now, the grammar exercises ___ updated.",
+          "opts": [
+            "are being",
+            "are been",
+            "have being",
+            "were being"
+          ],
+          "ans": "are being",
+          "exp": "Present Continuous Passiv → am/is/are being + V3."
+        }
+      ]
+    },
+    {
+      "id": "g_reported_speech",
+      "cluster": "syntax",
+      "level": "B2",
+      "title": "Indirekte Rede & Indirekte Fragen",
+      "rule": "Bei einleitendem Verb in der Vergangenheit (said, told) rutscht die Zeit eine Stufe zurück (Backshift). Bei indirekten Fragen ('Could you tell me where...') gilt normale Aussagesatz-Wortstellung ohne do/does!",
+      "pitfall": "Nicht 'Could you tell me where is the station?', sondern 'Could you tell me where the station is?'!",
+      "examples": [
+        {
+          "en": "She told me that she had already finished the placement test.",
+          "de": "Sie sagte mir, dass sie den Einstufungstest bereits beendet hatte."
+        },
+        {
+          "en": "Do you know when the next train leaves?",
+          "de": "Weißt du, wann der nächste Zug abfährt?"
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "Could you tell me where ___?",
+          "opts": [
+            "is the archive button",
+            "the archive button is",
+            "does the archive button be",
+            "was the archive button"
+          ],
+          "ans": "the archive button is",
+          "exp": "Indirekte Frage → normale Wortstellung (Subjekt vor Verb)."
+        },
+        {
+          "kind": "mc",
+          "q": "He said, 'I am working on it.' → He said he ___ on it.",
+          "opts": [
+            "is working",
+            "was working",
+            "worked",
+            "has worked"
+          ],
+          "ans": "was working",
+          "exp": "Backshift nach 'said': Present Continuous → Past Continuous."
+        },
+        {
+          "kind": "gap",
+          "q": "She ___ (tell/say) me that the app loaded instantly.",
+          "ans": [
+            "told"
+          ],
+          "exp": "Mit Personenobjekt ('me') steht 'tell' → told me (nicht 'said me')."
+        }
+      ]
+    },
+    {
+      "id": "g_relative_clauses",
+      "cluster": "connectors",
+      "level": "B1",
+      "title": "Relativsätze (Defining vs. Non-defining)",
+      "rule": "Defining (notwendig, ohne Komma): who/which/that (Objektpronomen oft weglassbar). Non-defining (Zusatzinfo mit Komma): nur who/which, NIE 'that'!",
+      "pitfall": "Nach einem Komma ist 'that' im Englischen streng verboten! Falsch: 'Frankfurt, that is my hometown...' → Richtig: 'Frankfurt, which is my hometown...'.",
+      "examples": [
+        {
+          "en": "The words that you archive no longer appear in daily drills.",
+          "de": "Die Wörter, die du archivierst, erscheinen nicht mehr in täglichen Übungen."
+        },
+        {
+          "en": "GitHub Pages, which is free, hosts static apps reliably.",
+          "de": "GitHub Pages, das kostenlos ist, hostet statische Apps zuverlässig."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "My smartphone, ___ I use daily for flashcards, saves everything locally.",
+          "opts": [
+            "that",
+            "which",
+            "who",
+            "what"
+          ],
+          "ans": "which",
+          "exp": "Nach Komma (Non-defining) für Sachen immer 'which', niemals 'that'."
+        },
+        {
+          "kind": "mc",
+          "q": "She is the colleague ___ garden we visited in May.",
+          "opts": [
+            "who",
+            "whom",
+            "whose",
+            "which"
+          ],
+          "ans": "whose",
+          "exp": "Besitzanzeigend ('deren Garten') → whose."
+        },
+        {
+          "kind": "gap",
+          "q": "Everything ___ (that/what) you learn is stored in your active slot.",
+          "ans": [
+            "that"
+          ],
+          "exp": "Nach 'everything / all / nothing' steht 'that' (nicht 'what'!)."
+        }
+      ]
+    },
+    {
+      "id": "g_preps_connectors",
+      "cluster": "connectors",
+      "level": "B2",
+      "title": "Präpositionen & Konnektoren (despite / although / since / for)",
+      "rule": "'for' + Zeitdauer (for 3 months), 'since' + Zeitpunkt (since April). 'although/even though' + ganzer Satz; 'despite/in spite of' + Nomen oder -ing.",
+      "pitfall": "Nie 'since 3 months' (deutsch-englischer Klassiker!) und nie 'despite of'!",
+      "examples": [
+        {
+          "en": "Despite being strict, the 90-day score feels fair.",
+          "de": "Obwohl er streng ist, fühlt sich der 90-Tage-Score fair an."
+        }
+      ],
+      "exercises": [
+        {
+          "kind": "mc",
+          "q": "I have been playing pickleball ___ about six months.",
+          "opts": [
+            "since",
+            "for",
+            "during",
+            "from"
+          ],
+          "ans": "for",
+          "exp": "Zeitdauer ('six months') verlangt 'for'."
+        },
+        {
+          "kind": "mc",
+          "q": "___ the slow start, the modular redesign paid off quickly.",
+          "opts": [
+            "Although",
+            "Despite",
+            "Despite of",
+            "Even though"
+          ],
+          "ans": "Despite",
+          "exp": "Vor einer Nomengruppe ('the slow start') steht 'Despite' (ohne 'of'!)."
+        },
+        {
+          "kind": "gap",
+          "q": "___ (although/despite) it was raining, we walked along the lake.",
+          "ans": [
+            "Although"
+          ],
+          "exp": "Vor einem vollständigen Satz ('it was raining') steht 'Although'."
+        }
+      ]
+    }
+  ]
+}
