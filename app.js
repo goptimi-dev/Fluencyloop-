@@ -1,0 +1,829 @@
+import { LEVELS, DAY_MS, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js";
+import {
+  loadContainer, saveContainer, saveStateToSlot, loadSlotAsActive,
+  createCustomSlot, deleteOrClearSlot, renameSlot, migrateLegacyState,
+  scanLegacyLocalStorage, DEFAULT_EVP_TARGETS
+} from "./storage.js";
+import { speakText, startRecognition } from "./speech.js";
+import {
+  getAllCatalogWords, addWordToActive, archiveWord, unarchiveWord,
+  pullWordsFromPool
+} from "./srs.js";
+import { evaluateProfile, updateStreak } from "./scoring.js";
+import {
+  buildAdaptiveSession, buildVocabModeSession, buildGrammarSession,
+  evaluateTaskAnswer
+} from "./session.js";
+import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js";
+import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js";
+import {
+  renderDashboard, renderLearnView, renderVocabView, renderGrammarView,
+  renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal
+} from "./views.js";
+
+const app = {
+  baseVocab: [],
+  grammarData: { clusters: [], topics: [] },
+  scenarios: { dialogs: [], placement: [] },
+  container: null,
+  state: null,
+  tab: "dashboard",
+  session: null,
+  sessionTimer: null,
+  placement: null,
+  dialog: null,
+  modal: null, // null | "slots" | "import"
+  lastImportedWords: [],
+  ui: {
+    vocabSubtab: "active",
+    vocabSearch: "",
+    vocabLevel: "ALL",
+    vocabType: "ALL",
+    vocabStatus: "ALL",
+    pullCount: 15,
+    grammarCluster: "ALL",
+    openGrammarTopic: null,
+    importTab: "single",
+    importDest: "active",
+    importPreview: [],
+    importOnlyMissing: false
+  }
+};
+
+function applyThemeAndHeader() {
+  document.documentElement.setAttribute("data-theme", app.state.theme === "dark" ? "dark" : "light");
+  const themeBtn = document.getElementById("btn-theme");
+  if (themeBtn) themeBtn.textContent = app.state.theme === "dark" ? "☀️" : "🌙";
+  const speedBtn = document.getElementById("btn-speed");
+  if (speedBtn) speedBtn.textContent = `🔊 ${app.state.speechRate}x`;
+  document.querySelectorAll(".tab-btn").forEach((b) => {
+    b.classList.toggle("active", b.dataset.tab === app.tab);
+  });
+}
+
+function persist() {
+  app.container.slots[app.container.activeSlotId].state = app.state;
+  saveContainer(app.container);
+}
+
+function stopSessionTimer() {
+  if (app.sessionTimer) {
+    clearInterval(app.sessionTimer);
+    app.sessionTimer = null;
+  }
+}
+
+function startSessionTimer() {
+  stopSessionTimer();
+  app.sessionTimer = setInterval(() => {
+    if (!app.session || !app.session.active || app.session.finished) {
+      stopSessionTimer();
+      return;
+    }
+    if (app.session.secondsLeft > 0) {
+      app.session.secondsLeft--;
+      const el = document.getElementById("session-timer");
+      if (el) {
+        const mm = String(Math.floor(app.session.secondsLeft / 60)).padStart(2, "0");
+        const ss = String(app.session.secondsLeft % 60).padStart(2, "0");
+        el.textContent = `⏱ ${mm}:${ss}`;
+      }
+    } else {
+      finishActiveSession();
+    }
+  }, 1000);
+}
+
+function finishActiveSession() {
+  stopSessionTimer();
+  if (!app.session) return;
+  app.session.finished = true;
+  const okCount = app.session.results.filter((r) => r.ok).length;
+  app.state.sessionHistory.push({
+    ts: Date.now(),
+    title: app.session.title,
+    correct: okCount,
+    total: app.session.results.length
+  });
+  if (app.state.sessionHistory.length > 50) app.state.sessionHistory = app.state.sessionHistory.slice(-50);
+  persist();
+  render();
+}
+
+function launchSession(sess) {
+  if (!sess || !sess.tasks || sess.tasks.length === 0) {
+    showToast("Keine passenden Aufgaben gefunden – ziehe erst neue Vokabeln aus dem Pool.");
+    return;
+  }
+  app.placement = null;
+  app.session = sess;
+  app.tab = "learn";
+  startSessionTimer();
+  persist();
+  render();
+}
+
+function startPlacementTest() {
+  stopSessionTimer();
+  app.session = null;
+  app.placement = {
+    active: true,
+    finished: false,
+    questions: app.scenarios.placement.slice(),
+    index: 0,
+    answered: false,
+    lastResult: null,
+    records: [],
+    result: null
+  };
+  app.tab = "learn";
+  render();
+}
+
+function evaluatePlacementAnswer(userAnswer) {
+  const pl = app.placement;
+  if (!pl || pl.answered) return;
+  const q = pl.questions[pl.index];
+  let ok = false;
+  if (q.kind === "mc" || q.kind === "gap") {
+    ok = q.ans.some((a) => normalizeText(a) === normalizeText(userAnswer));
+  } else {
+    const sim = sentenceSimilarity(userAnswer, q.ans, q.keywords || []);
+    ok = sim.ok;
+  }
+  pl.answered = true;
+  pl.lastResult = { ok, userAnswer: String(userAnswer || "") };
+  pl.records.push({ level: q.level, ok });
+  // Also log to 90-day answer log
+  app.state.answerLog.push({ ts: Date.now(), level: q.level, area: q.kind === "translate" ? "translation" : "grammar", correct: ok });
+  updateStreak(app.state);
+  persist();
+  render();
+}
+
+function advancePlacement() {
+  const pl = app.placement;
+  if (!pl) return;
+  if (pl.index + 1 < pl.questions.length) {
+    pl.index++;
+    pl.answered = false;
+    pl.lastResult = null;
+    render();
+    return;
+  }
+  // Strict placement calculation: anti-guessing + level-weighted ceiling
+  const weights = { A1: 1, A2: 1.5, B1: 2.2, B2: 3.0, C1: 3.8, C2: 4.5 };
+  let earned = 0, maxPts = 0, correct = 0;
+  const byLvl = {};
+  for (const r of pl.records) {
+    const w = weights[r.level] || 1;
+    maxPts += w;
+    if (!byLvl[r.level]) byLvl[r.level] = { ok: 0, total: 0 };
+    byLvl[r.level].total++;
+    if (r.ok) { earned += w; correct++; byLvl[r.level].ok++; }
+  }
+  let score = Math.round((earned / Math.max(1, maxPts)) * 580);
+  // Strict foundation cap inside placement test itself
+  for (const [idx, lvl] of ["A1", "A2", "B1"].entries()) {
+    if (byLvl[lvl] && byLvl[lvl].ok / byLvl[lvl].total < 0.65) {
+      score = Math.min(score, (idx + 1) * 100 + 35);
+    }
+  }
+  const lvl = LEVELS[Math.min(5, Math.floor(score / 100))];
+  const entry = { ts: Date.now(), score, level: lvl, correct, total: pl.records.length };
+  app.state.placementTests.push(entry);
+  if (app.state.placementTests.length > 40) app.state.placementTests = app.state.placementTests.slice(-40);
+  pl.finished = true;
+  pl.result = entry;
+  persist();
+  render();
+}
+
+function getFilteredVocabList() {
+  const allWords = getAllCatalogWords(app.baseVocab, app.state);
+  const subtab = app.ui.vocabSubtab || "active";
+  const q = (app.ui.vocabSearch || "").toLowerCase().trim();
+  const lvl = app.ui.vocabLevel || "ALL";
+  const typ = app.ui.vocabType || "ALL";
+  const st = app.ui.vocabStatus || "ALL";
+
+  return allWords.filter((w) => {
+    const p = app.state.vocabProgress[w.id];
+    if (subtab === "active" && (!p || p.archived)) return false;
+    if (subtab === "pool" && p) return false;
+    if (subtab === "archive" && (!p || !p.archived)) return false;
+    if (lvl !== "ALL" && w.level !== lvl) return false;
+    if (typ === "custom" && w.source !== "custom") return false;
+    if ((typ === "word" || typ === "idiom") && w.type !== typ) return false;
+    if (st === "due" && (!p || p.archived || p.stage >= 5 || (p.nextDue || 0) > Date.now())) return false;
+    if (st === "new" && (!p || p.stage > 0)) return false;
+    if (st === "mastered" && (!p || (!p.archived && p.stage < 5))) return false;
+    if (q && !(w.en.toLowerCase().includes(q) || w.de.toLowerCase().includes(q) || (w.ex || "").toLowerCase().includes(q))) return false;
+    return true;
+  });
+}
+
+function renderModal() {
+  const backdrop = document.getElementById("modal-backdrop");
+  const content = document.getElementById("modal-content");
+  if (!backdrop || !content) return;
+  if (!app.modal) {
+    backdrop.classList.add("hidden");
+    content.innerHTML = "";
+    return;
+  }
+  backdrop.classList.remove("hidden");
+  if (app.modal === "slots") {
+    content.innerHTML = renderSlotsModal({ container: app.container, legacyFound: scanLegacyLocalStorage() });
+  } else if (app.modal === "import") {
+    content.innerHTML = renderImportModal({ ui: app.ui });
+    wireDropzone();
+  }
+}
+
+function wireDropzone() {
+  const dz = document.getElementById("import-dropzone");
+  const fileIn = document.getElementById("bulk-file-input");
+  const readFile = (file) => {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      const text = String(reader.result || "");
+      const ta = document.getElementById("bulk-textarea");
+      if (ta) ta.value = text;
+      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state));
+      renderModal();
+      showToast(`${app.ui.importPreview.length} Zeilen eingelesen.`);
+    };
+    reader.readAsText(file);
+  };
+  if (fileIn) fileIn.onchange = () => readFile(fileIn.files?.[0]);
+  if (dz) {
+    dz.ondragover = (e) => { e.preventDefault(); dz.classList.add("dragover"); };
+    dz.ondragleave = () => dz.classList.remove("dragover");
+    dz.ondrop = (e) => {
+      e.preventDefault();
+      dz.classList.remove("dragover");
+      readFile(e.dataTransfer?.files?.[0]);
+    };
+  }
+}
+
+function render() {
+  applyThemeAndHeader();
+  const root = document.getElementById("app-root");
+  if (!root) return;
+  const evalData = evaluateProfile(app.baseVocab, app.grammarData, app.state);
+  const ctx = {
+    state: app.state,
+    baseVocab: app.baseVocab,
+    grammarData: app.grammarData,
+    scenarios: app.scenarios,
+    session: app.session,
+    placement: app.placement,
+    dialog: app.dialog,
+    evalData,
+    ui: app.ui
+  };
+
+  if (app.tab === "dashboard") root.innerHTML = renderDashboard(ctx);
+  else if (app.tab === "learn") root.innerHTML = renderLearnView(ctx);
+  else if (app.tab === "vocab") root.innerHTML = renderVocabView(ctx);
+  else if (app.tab === "grammar") root.innerHTML = renderGrammarView(ctx);
+  else if (app.tab === "dialog") root.innerHTML = renderDialogView(ctx);
+  else if (app.tab === "settings") root.innerHTML = renderSettingsView(ctx);
+
+  // Scroll chat to bottom if dialog is open
+  const chat = document.getElementById("dialog-chat-box");
+  if (chat) chat.scrollTop = chat.scrollHeight;
+
+  renderModal();
+}
+
+async function handleAction(action, el) {
+  switch (action) {
+    case "nav":
+      app.tab = el.dataset.tab || "dashboard";
+      render();
+      break;
+    case "toggle-theme":
+      app.state.theme = app.state.theme === "dark" ? "light" : "dark";
+      persist();
+      render();
+      break;
+    case "cycle-speed": {
+      const speeds = [0.75, 1.0, 1.15];
+      const next = speeds[(speeds.indexOf(app.state.speechRate) + 1) % speeds.length];
+      app.state.speechRate = next;
+      persist();
+      applyThemeAndHeader();
+      showToast(`Vorlese-Tempo: ${next}x`);
+      break;
+    }
+    case "speak":
+      speakText(el.dataset.text || "", app.state.speechRate);
+      break;
+    case "set-duration":
+      app.state.sessionMinutes = Number(el.dataset.min) || 10;
+      persist();
+      render();
+      break;
+    case "start-adaptive":
+      launchSession(buildAdaptiveSession(app.baseVocab, app.grammarData, app.state, app.state.sessionMinutes));
+      break;
+    case "start-vocab-mode":
+      launchSession(buildVocabModeSession(app.baseVocab, app.state, el.dataset.mode, null, app.state.sessionMinutes));
+      break;
+    case "start-filtered-vocab": {
+      const list = getFilteredVocabList();
+      for (const w of list) if (!app.state.vocabProgress[w.id]) addWordToActive(app.state, w.id);
+      launchSession(buildVocabModeSession(app.baseVocab, app.state, "filtered", list, app.state.sessionMinutes));
+      break;
+    }
+    case "answer-session-mc":
+      evaluateTaskAnswer(app.session, app.state, el.dataset.opt || "");
+      persist();
+      render();
+      break;
+    case "submit-session-text": {
+      const inp = document.getElementById("session-text-input");
+      evaluateTaskAnswer(app.session, app.state, inp ? inp.value : "");
+      persist();
+      render();
+      break;
+    }
+    case "start-speech-rec": {
+      const targetId = el.dataset.target;
+      showToast("🎙️ Sprich jetzt auf Englisch…");
+      startRecognition({
+        lang: "en-US",
+        onResult: (txt) => {
+          const inp = document.getElementById(targetId);
+          if (inp) inp.value = txt;
+          showToast(`Erkannt: "${txt}"`);
+        },
+        onError: (msg) => showToast(msg)
+      });
+      break;
+    }
+    case "next-session-task":
+      if (!app.session) return;
+      if (app.session.index + 1 < app.session.tasks.length) {
+        app.session.index++;
+        app.session.answered = false;
+        app.session.lastResult = null;
+        render();
+      } else {
+        finishActiveSession();
+      }
+      break;
+    case "finish-session-early":
+      finishActiveSession();
+      break;
+    case "close-session":
+      stopSessionTimer();
+      app.session = null;
+      app.tab = "dashboard";
+      render();
+      break;
+
+    // Placement test
+    case "start-placement":
+      startPlacementTest();
+      break;
+    case "answer-placement-mc":
+      evaluatePlacementAnswer(el.dataset.opt || "");
+      break;
+    case "submit-placement-text": {
+      const inp = document.getElementById("placement-text-input");
+      evaluatePlacementAnswer(inp ? inp.value : "");
+      break;
+    }
+    case "next-placement":
+      advancePlacement();
+      break;
+    case "finish-placement":
+    case "cancel-placement":
+      app.placement = null;
+      app.tab = "dashboard";
+      render();
+      break;
+
+    // Vocab actions
+    case "set-vocab-subtab":
+      app.ui.vocabSubtab = el.dataset.subtab || "active";
+      render();
+      break;
+    case "set-pull-count": {
+      const c = el.dataset.count;
+      app.ui.pullCount = c === "all" ? "all" : Number(c);
+      if (c !== "all") app.state.pullCount = Number(c);
+      persist();
+      render();
+      break;
+    }
+    case "pull-level": {
+      const lvl = el.dataset.level;
+      const customEl = document.getElementById("custom-pull-input");
+      let count = el.dataset.count;
+      if (count !== "all" && customEl && customEl.value && Number(customEl.value) > 0) {
+        count = Number(customEl.value);
+      }
+      const pulled = pullWordsFromPool(app.baseVocab, app.state, lvl, count);
+      persist();
+      render();
+      showToast(`${pulled.length} Wörter aus Stufe ${lvl} ins Training geladen.`);
+      break;
+    }
+    case "pull-all-levels": {
+      const pulled = pullWordsFromPool(app.baseVocab, app.state, "ALL", "all");
+      persist();
+      render();
+      showToast(`${pulled.length} offene Wörter über alle Stufen geladen.`);
+      break;
+    }
+    case "activate-word":
+      addWordToActive(app.state, el.dataset.id);
+      persist();
+      render();
+      showToast("Wort ins aktive Training aufgenommen.");
+      break;
+    case "archive-word":
+      archiveWord(app.state, el.dataset.id);
+      persist();
+      render();
+      showToast("📦 Wort ins Vokabel-Archiv verschoben.");
+      break;
+    case "unarchive-word":
+      unarchiveWord(app.state, el.dataset.id);
+      persist();
+      render();
+      showToast("↩️ Wort wieder fürs Training reaktiviert.");
+      break;
+
+    // Grammar actions
+    case "set-grammar-cluster-filter":
+      app.ui.grammarCluster = el.dataset.cluster || "ALL";
+      render();
+      break;
+    case "toggle-grammar-topic":
+      app.ui.openGrammarTopic = app.ui.openGrammarTopic === el.dataset.id ? null : el.dataset.id;
+      render();
+      break;
+    case "start-grammar-topic":
+      launchSession(buildGrammarSession(app.grammarData, app.state, { topicId: el.dataset.id }));
+      break;
+    case "start-grammar-cluster":
+      launchSession(buildGrammarSession(app.grammarData, app.state, { clusterId: el.dataset.id }));
+      break;
+    case "start-grammar-blind":
+      launchSession(buildGrammarSession(app.grammarData, app.state, { blindMode: el.dataset.mode || "weak" }));
+      break;
+
+    // Dialog actions
+    case "start-dialog": {
+      const sc = app.scenarios.dialogs.find((x) => x.id === el.dataset.id);
+      if (!sc) return;
+      app.dialog = startDialogState(sc, app.state);
+      render();
+      break;
+    }
+    case "send-dialog": {
+      if (!app.dialog || app.dialog.loading) return;
+      const inp = document.getElementById("dialog-input");
+      const text = inp ? inp.value.trim() : "";
+      if (!text) return;
+      app.dialog.loading = true;
+      render();
+      await sendDialogMessage(app.dialog, app.state, text);
+      app.dialog.loading = false;
+      persist();
+      render();
+      break;
+    }
+    case "dialog-mic":
+      showToast("🎙️ Sprich deinen Gesprächsbeitrag…");
+      startRecognition({
+        lang: "en-US",
+        onResult: (txt) => {
+          const inp = document.getElementById("dialog-input");
+          if (inp) inp.value = txt;
+        },
+        onError: (msg) => showToast(msg)
+      });
+      break;
+    case "finish-dialog":
+      if (!app.dialog) return;
+      evaluateAndFinishDialog(app.dialog, app.state);
+      persist();
+      render();
+      break;
+    case "close-dialog":
+      app.dialog = null;
+      render();
+      break;
+
+    // Settings
+    case "save-ai-settings": {
+      const provider = document.getElementById("ai-provider")?.value || "gemini";
+      const model = document.getElementById("ai-model")?.value.trim() || "gemini-2.5-flash";
+      const apiKey = document.getElementById("ai-key")?.value.trim() || "";
+      app.state.ai = { provider, model, apiKey };
+      persist();
+      showToast("KI-Einstellungen lokal gespeichert.");
+      render();
+      break;
+    }
+    case "save-evp-targets": {
+      for (const l of LEVELS) {
+        const val = Number(document.getElementById(`evp-target-${l}`)?.value);
+        if (val >= 50) app.state.evpTargets[l] = val;
+      }
+      persist();
+      showToast("EVP-Zielgrößen gespeichert.");
+      render();
+      break;
+    }
+    case "reset-evp-targets":
+      app.state.evpTargets = { ...DEFAULT_EVP_TARGETS };
+      persist();
+      showToast("Standard-Zielgrößen wiederhergestellt.");
+      render();
+      break;
+    case "time-travel": {
+      const ms = (Number(el.dataset.hours) || 24) * 3600 * 1000;
+      for (const p of Object.values(app.state.vocabProgress)) {
+        if (p && !p.archived) p.nextDue = (p.nextDue || Date.now()) - ms;
+      }
+      persist();
+      showToast(`SRS-Timer um +${el.dataset.hours} Std. vorgespult.`);
+      render();
+      break;
+    }
+    case "age-history-91d": {
+      const delta = 91 * DAY_MS;
+      app.state.answerLog.slice(0, Math.ceil(app.state.answerLog.length / 2)).forEach((a) => { a.ts -= delta; });
+      if (app.state.placementTests.length > 0) app.state.placementTests[0].ts -= delta;
+      if (app.state.conversations.length > 0) app.state.conversations[0].ts -= delta;
+      persist();
+      showToast("Älteste Einträge um 91 Tage gealtert (90-Tage-Regel greift).");
+      render();
+      break;
+    }
+    case "export-active-json":
+      downloadFile(`fluencyloop-${app.container.activeSlotId}.json`, JSON.stringify(app.state, null, 2));
+      break;
+    case "export-all-json":
+      downloadFile("fluencyloop-alle-slots.json", JSON.stringify(app.container, null, 2));
+      break;
+
+    // Slots Modal
+    case "open-slots":
+      app.modal = "slots";
+      renderModal();
+      break;
+    case "close-modal":
+      app.modal = null;
+      renderModal();
+      break;
+    case "close-modal-backdrop":
+      if (el.id === "modal-backdrop") {
+        app.modal = null;
+        renderModal();
+      }
+      break;
+    case "slot-save":
+      saveStateToSlot(app.container, el.dataset.id, app.state);
+      showToast("Zwischenstand im Slot gespeichert.");
+      renderModal();
+      break;
+    case "slot-load": {
+      const loaded = loadSlotAsActive(app.container, el.dataset.id);
+      if (loaded) {
+        stopSessionTimer();
+        app.session = null;
+        app.placement = null;
+        app.dialog = null;
+        app.state = loaded;
+        app.modal = null;
+        showToast(`Stand "${app.container.slots[el.dataset.id].name}" geladen.`);
+        render();
+      }
+      break;
+    }
+    case "slot-export": {
+      const s = app.container.slots[el.dataset.id];
+      if (s && s.state) downloadFile(`fluencyloop-${s.id}.json`, JSON.stringify(s.state, null, 2));
+      break;
+    }
+    case "slot-rename": {
+      const s = app.container.slots[el.dataset.id];
+      const next = window.prompt("Neuer Slot-Name:", s ? s.name : "");
+      if (next && next.trim()) {
+        renameSlot(app.container, el.dataset.id, next);
+        renderModal();
+      }
+      break;
+    }
+    case "slot-delete": {
+      if (!window.confirm("Diesen Slot wirklich leeren bzw. löschen?")) return;
+      deleteOrClearSlot(app.container, el.dataset.id);
+      app.state = app.container.slots[app.container.activeSlotId].state;
+      render();
+      break;
+    }
+    case "slot-create": {
+      const name = document.getElementById("new-slot-name")?.value.trim();
+      createCustomSlot(app.container, name || "Zwischenstand", app.state);
+      showToast("Neuer Speicher-Slot erstellt.");
+      renderModal();
+      break;
+    }
+    case "slot-import-json": {
+      const fileIn = document.getElementById("slot-json-file");
+      const targetSlot = document.getElementById("import-slot-target")?.value || app.container.activeSlotId;
+      const file = fileIn?.files?.[0];
+      if (!file) { showToast("Bitte zuerst eine JSON-Datei wählen."); return; }
+      const text = await file.text();
+      const parsed = JSON.parse(text);
+      const migrated = migrateLegacyState(parsed, app.container.slots[targetSlot]?.name || "Import");
+      saveStateToSlot(app.container, targetSlot, migrated);
+      if (targetSlot === app.container.activeSlotId) app.state = app.container.slots[targetSlot].state;
+      showToast(`JSON-Stand erfolgreich migriert (${Object.keys(migrated.vocabProgress).length} Wörter).`);
+      render();
+      break;
+    }
+    case "slot-migrate-legacy": {
+      const key = el.dataset.key;
+      const found = scanLegacyLocalStorage().find((x) => x.key === key);
+      if (!found) return;
+      const migrated = migrateLegacyState(found.data, app.container.slots[app.container.activeSlotId].name);
+      app.state = migrated;
+      persist();
+      showToast(`Alter Stand "${key}" erfolgreich migriert.`);
+      render();
+      break;
+    }
+
+    // Import Modal
+    case "open-import":
+      app.modal = "import";
+      renderModal();
+      break;
+    case "set-import-tab":
+      app.ui.importTab = el.dataset.tab || "single";
+      renderModal();
+      break;
+    case "set-import-dest":
+      app.ui.importDest = el.dataset.dest || "active";
+      renderModal();
+      break;
+    case "toggle-import-only-missing":
+      app.ui.importOnlyMissing = !app.ui.importOnlyMissing;
+      renderModal();
+      break;
+    case "download-sample-csv":
+      downloadFile("fluencyloop-beispiel.csv", SAMPLE_CSV, "text/csv;charset=utf-8");
+      break;
+    case "import-single-template": {
+      const en = document.getElementById("imp-en")?.value.trim() || "this word";
+      const ex = document.getElementById("imp-ex");
+      if (ex) ex.value = `In everyday situations, "${en}" is a very useful expression.`;
+      break;
+    }
+    case "import-single-submit": {
+      const en = document.getElementById("imp-en")?.value.trim() || "";
+      const de = document.getElementById("imp-de")?.value.trim() || "";
+      const ex = document.getElementById("imp-ex")?.value.trim() || "";
+      const exDe = document.getElementById("imp-exde")?.value.trim() || "";
+      const hook = document.getElementById("imp-hook")?.value.trim() || "";
+      const level = document.getElementById("imp-level")?.value || "B1";
+      const type = document.getElementById("imp-type")?.value || "word";
+      if (!en || !de || !ex) {
+        showToast("Bitte Englisch, Deutsch und den englischen Beispielsatz ausfüllen.");
+        return;
+      }
+      const added = commitImportedWords(app.baseVocab, app.state, [{ en, de, ex, exDe, hook, level, type, selected: true }], "active");
+      if (!added.length) { showToast("Dieses Wort existiert bereits."); return; }
+      app.lastImportedWords = added;
+      app.modal = null;
+      persist();
+      render();
+      showToast(`"${en}" gespeichert & fürs Training aktiviert.`);
+      break;
+    }
+    case "parse-bulk-text": {
+      const text = document.getElementById("bulk-textarea")?.value || "";
+      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state));
+      renderModal();
+      break;
+    }
+    case "commit-bulk-import": {
+      const added = commitImportedWords(app.baseVocab, app.state, app.ui.importPreview, app.ui.importDest);
+      app.lastImportedWords = added;
+      app.ui.importPreview = [];
+      app.modal = null;
+      persist();
+      render();
+      showToast(`${added.length} Vokabeln erfolgreich importiert!`);
+      break;
+    }
+    case "practice-last-imported":
+      if (app.lastImportedWords.length) {
+        launchSession(buildVocabModeSession(app.baseVocab, app.state, "filtered", app.lastImportedWords, app.state.sessionMinutes));
+      }
+      break;
+  }
+}
+
+function bindEvents() {
+  document.body.addEventListener("click", (ev) => {
+    const target = ev.target.closest("[data-action]");
+    if (!target) return;
+    if (target.dataset.action === "close-modal-backdrop" && ev.target !== target) return;
+    handleAction(target.dataset.action, target);
+  });
+
+  document.body.addEventListener("input", (ev) => {
+    const t = ev.target;
+    if (t.id === "vocab-search") { app.ui.vocabSearch = t.value; render(); }
+    else if (t.id === "custom-pull-input") {
+      const v = Number(t.value);
+      if (v > 0) { app.ui.pullCount = v; app.state.pullCount = v; }
+    } else if (t.classList.contains("imp-row-ex")) {
+      const row = app.ui.importPreview.find((r) => r.tempId === t.dataset.tempId);
+      if (row) {
+        row.ex = t.value;
+        t.classList.toggle("input-missing", app.ui.importDest === "active" && row.selected && !row.ex.trim());
+      }
+    }
+  });
+
+  document.body.addEventListener("change", (ev) => {
+    const t = ev.target;
+    if (t.id === "vocab-level-filter") { app.ui.vocabLevel = t.value; render(); }
+    else if (t.id === "vocab-type-filter") { app.ui.vocabType = t.value; render(); }
+    else if (t.id === "vocab-status-filter") { app.ui.vocabStatus = t.value; render(); }
+    else if (t.classList.contains("imp-row-check")) {
+      const row = app.ui.importPreview.find((r) => r.tempId === t.dataset.tempId);
+      if (row) { row.selected = t.checked; renderModal(); }
+    }
+  });
+
+  document.body.addEventListener("keydown", (ev) => {
+    if (ev.key !== "Enter") return;
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.id === "session-text-input") {
+      ev.preventDefault();
+      handleAction("submit-session-text", activeEl);
+    } else if (activeEl && activeEl.id === "placement-text-input") {
+      ev.preventDefault();
+      handleAction("submit-placement-text", activeEl);
+    } else if (activeEl && activeEl.id === "dialog-input") {
+      ev.preventDefault();
+      handleAction("send-dialog", activeEl);
+    } else if (app.session && app.session.active && app.session.answered && !app.session.finished) {
+      ev.preventDefault();
+      handleAction("next-session-task", document.body);
+    } else if (app.placement && app.placement.active && app.placement.answered && !app.placement.finished) {
+      ev.preventDefault();
+      handleAction("next-placement", document.body);
+    }
+  });
+}
+
+async function boot() {
+  app.container = loadContainer();
+  app.state = app.container.slots[app.container.activeSlotId].state;
+  app.ui.pullCount = app.state.pullCount || 15;
+
+  const [vocabRes, grammarRes, scenRes] = await Promise.all([
+    fetch("./data/vocab.json"),
+    fetch("./data/grammar.json"),
+    fetch("./data/scenarios.json")
+  ]);
+  if (!vocabRes.ok || !grammarRes.ok || !scenRes.ok) {
+    throw new Error("Konnte data/*.json nicht laden. Stelle sicher, dass die App über GitHub Pages oder einen lokalen Webserver läuft.");
+  }
+  app.baseVocab = await vocabRes.json();
+  app.grammarData = await grammarRes.json();
+  app.scenarios = await scenRes.json();
+
+  // Starter convenience: if brand new profile has 0 words, pull 10 A1 words so user can start right away
+  if (Object.keys(app.state.vocabProgress).length === 0 && (app.state.answerLog || []).length === 0) {
+    pullWordsFromPool(app.baseVocab, app.state, "A1", 10);
+  }
+
+  bindEvents();
+  persist();
+  render();
+}
+
+boot().catch((err) => {
+  const b = document.getElementById("error-banner");
+  const d = document.getElementById("error-details");
+  if (b && d) {
+    b.classList.remove("hidden");
+    d.textContent = err && err.message ? err.message : String(err);
+  }
+});

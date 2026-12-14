@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="de" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>FluencyLoop – Adaptive Englisch-Lern-App (A1–C2)</title>
+  <meta name="theme-color" content="#4f46e5" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div id="error-banner" class="error-banner hidden" role="alert">
+    <div class="error-banner-inner">
+      <strong>⚠️ Diagnose-Hinweis (kein Whitescreen):</strong>
+      <pre id="error-details"></pre>
+      <div class="row-gap">
+        <button class="btn btn-sm btn-danger" id="btn-error-reload">🔄 Neu laden</button>
+        <button class="btn btn-sm btn-ghost" id="btn-error-dismiss">Schließen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="protocol-banner" class="protocol-banner hidden">
+    <strong>ℹ️ Hinweis zum lokalen Öffnen:</strong> Du hast <code>index.html</code> direkt als lokale Datei (<code>file://</code>) geöffnet. Browser blockieren dort aus Sicherheitsgründen das Nachladen von <code>data/*.json</code>-Modulen. Lade den Ordner einfach auf <strong>GitHub Pages</strong> hoch oder starte lokal <code>python3 -m http.server</code>.
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand" data-action="nav" data-tab="dashboard" role="button" tabindex="0">
+        <div class="brand-logo">FL</div>
+        <div>
+          <div class="brand-name">FluencyLoop</div>
+          <div class="brand-sub" id="save-status">Lädt…</div>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button class="btn btn-sm btn-soft" data-action="open-slots" title="Speicherstände verwalten">
+          💾 <span class="hide-xs">Stände</span>
+        </button>
+        <button class="btn btn-sm btn-soft" data-action="cycle-speed" id="btn-speed" title="Vorlese-Geschwindigkeit">
+          🔊 1.0x
+        </button>
+        <button class="btn btn-sm btn-soft" data-action="toggle-theme" id="btn-theme" title="Hell/Dunkel umschalten">
+          🌙
+        </button>
+      </div>
+    </div>
+
+    <nav class="tabbar" aria-label="Hauptnavigation">
+      <button class="tab-btn active" data-action="nav" data-tab="dashboard">Dashboard</button>
+      <button class="tab-btn" data-action="nav" data-tab="learn">Lernen</button>
+      <button class="tab-btn" data-action="nav" data-tab="vocab">Wortschatz</button>
+      <button class="tab-btn" data-action="nav" data-tab="grammar">Grammatik</button>
+      <button class="tab-btn" data-action="nav" data-tab="dialog">Dialog</button>
+      <button class="tab-btn" data-action="nav" data-tab="settings">Einstellungen</button>
+    </nav>
+  </header>
+
+  <main id="app-root" class="container">
+    <div class="card center-box">
+      <div class="spinner"></div>
+      <p class="muted">Lade FluencyLoop-Module &amp; CEFR-Datenbank…</p>
+    </div>
+  </main>
+
+  <div id="modal-backdrop" class="modal-backdrop hidden" data-action="close-modal-backdrop">
+    <div class="modal-dialog" role="dialog" aria-modal="true" id="modal-content"></div>
+  </div>
+
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <script>
+    window.addEventListener("error", function (ev) {
+      var b = document.getElementById("error-banner");
+      var d = document.getElementById("error-details");
+      if (b && d) {
+        b.classList.remove("hidden");
+        d.textContent = (ev.message || "Fehler") + "\n" + (ev.filename || "") + ":" + (ev.lineno || "");
+      }
+    });
+    window.addEventListener("unhandledrejection", function (ev) {
+      var b = document.getElementById("error-banner");
+      var d = document.getElementById("error-details");
+      if (b && d) {
+        b.classList.remove("hidden");
+        d.textContent = "Promise-Fehler: " + (ev.reason && ev.reason.message ? ev.reason.message : String(ev.reason));
+      }
+    });
+    if (window.location.protocol === "file:") {
+      var pb = document.getElementById("protocol-banner");
+      if (pb) pb.classList.remove("hidden");
+    }
+    document.getElementById("btn-error-reload").addEventListener("click", function () { location.reload(); });
+    document.getElementById("btn-error-dismiss").addEventListener("click", function () {
+      document.getElementById("error-banner").classList.add("hidden");
+    });
+  </script>
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>
