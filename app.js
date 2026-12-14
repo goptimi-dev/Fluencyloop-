@@ -798,10 +798,11 @@ async function boot() {
   app.ui.pullCount = app.state.pullCount || 15;
 
   const [vocabRes, grammarRes, scenRes] = await Promise.all([
-    fetch("./data/vocab.json"),
-    fetch("./data/grammar.json"),
-    fetch("./data/scenarios.json")
-  ]);
+fetch("./vocab.json"),
+fetch("./grammar.json"),
+fetch("./scenarios.json")
+  ]
+    );
   if (!vocabRes.ok || !grammarRes.ok || !scenRes.ok) {
     throw new Error("Konnte data/*.json nicht laden. Stelle sicher, dass die App über GitHub Pages oder einen lokalen Webserver läuft.");
   }
