@@ -1,0 +1,345 @@
+{
+  "dialogs": [
+    {
+      "id": "cafe",
+      "title": "Im Café & Smalltalk",
+      "level": "A2",
+      "icon": "☕",
+      "description": "Bestelle ein Getränk, stelle Rückfragen zu Zutaten und plaudere kurz über das Viertel.",
+      "missions": [
+        "actually",
+        "recommend",
+        "comfortable",
+        "instead"
+      ],
+      "opening": "Hi there! Welcome in. What can I get started for you today? We also just baked fresh cinnamon rolls.",
+      "turns": [
+        "Sounds great! Would you like that to stay or to go? By the way, are you from around this neighborhood?",
+        "Oh nice, I love how relaxed the vibe is around here. Do you usually spend your weekends nearby or head out to the parks?",
+        "That sounds like a lovely routine. Here is your order – let me know if you need anything else! Any plans for the rest of the afternoon?"
+      ]
+    },
+    {
+      "id": "train_delay",
+      "title": "Zugverspätung & Umsteigen",
+      "level": "B1",
+      "icon": "🚆",
+      "description": "Dein Anschlusszug fällt aus – kläre Alternativen am Schalter ruhig und klar.",
+      "missions": [
+        "delay",
+        "instead",
+        "clarify",
+        "manage"
+      ],
+      "opening": "Good afternoon, travel center. How can I help you with your journey today?",
+      "turns": [
+        "I see, that regional connection has a 35-minute delay due to track maintenance. Would you prefer an alternative route with one extra transfer, or waiting for the direct train?",
+        "Good question – your original ticket stays completely valid on the alternative route, and seat reservations can be refunded. Would you like me to print the updated itinerary?",
+        "All set! Platform 7 in twelve minutes. Is there anything else I should clarify for your onward connection?"
+      ]
+    },
+    {
+      "id": "retro",
+      "title": "Agile Sprint-Retrospektive",
+      "level": "B2",
+      "icon": "🧩",
+      "description": "Gib konstruktives, klares Feedback zu wiederkehrenden Release-Problemen im Team.",
+      "missions": [
+        "approach",
+        "consistent",
+        "mitigate",
+        "on the same page"
+      ],
+      "opening": "Thanks for joining the retrospective! Looking back at the last two releases, what stood out to you as our biggest bottleneck?",
+      "turns": [
+        "That's a very fair observation. When you say the codebase felt fragile, what concrete change would you propose for the next sprint?",
+        "I like how pragmatic that sounds. How should we measure whether the new workflow actually improves stability over the next few weeks?",
+        "Great, let's summarize our action items so everyone leaves on the same page. What's the one thing you'd prioritize first?"
+      ]
+    },
+    {
+      "id": "feedback_boundary",
+      "title": "Empathisches Grenzen-Setzen",
+      "level": "B2",
+      "icon": "🤝",
+      "description": "Lehne eine kurzfristige Zusatzaufgabe wertschätzend, aber bestimmt ab (GFK-Stil).",
+      "missions": [
+        "acknowledge",
+        "boundary",
+        "priority",
+        "feasible"
+      ],
+      "opening": "Hey! Quick favor – could you take over the client presentation deck for Friday? I know it's super short notice, but you're so good at these.",
+      "turns": [
+        "I hear you, you already have a packed week. Even if you just did the first half, wouldn't that be doable?",
+        "Okay, I appreciate you being honest instead of overpromising. What would be a realistic alternative we could both live with?",
+        "Thanks for communicating that so clearly – that actually helps me plan much better. Let's check in on Monday?"
+      ]
+    },
+    {
+      "id": "debate_ai",
+      "title": "Diskussion: KI & Sprachenlernen",
+      "level": "C1",
+      "icon": "🧠",
+      "description": "Diskutiere nuanciert über Chancen und Grenzen von KI-Tutoren im Vergleich zu echten Gesprächen.",
+      "missions": [
+        "nuance",
+        "caveat",
+        "indispensable",
+        "in the long run"
+      ],
+      "opening": "People keep saying AI tutors will completely replace human language teachers within five years. Where do you stand on that?",
+      "turns": [
+        "Interesting take! Still, couldn't one argue that adaptive apps offer far more consistent daily practice than a weekly class ever could?",
+        "That's a sharp distinction. If you were designing the ideal learning habit for yourself, how would you combine tools with real-world speaking?",
+        "Well put. To wrap up: what's the biggest misconception learners have about reaching real fluency?"
+      ]
+    },
+    {
+      "id": "free_chat",
+      "title": "Freies Gespräch (Alltag & Projekte)",
+      "level": "B1",
+      "icon": "💬",
+      "description": "Sprich frei über deinen Tag, Hobbys, Musik, Sport oder ein aktuelles Projekt.",
+      "missions": [
+        "actually",
+        "eventually",
+        "figure out",
+        "wrap up"
+      ],
+      "opening": "Hey! Good to catch up. What has been keeping you busy lately – any fun projects, trips, or hobbies?",
+      "turns": [
+        "Oh, tell me more about that! What part of it do you enjoy the most, and what has been the trickiest challenge so far?",
+        "That makes a lot of sense. How do you usually find the time to stay consistent when everyday life gets hectic?",
+        "Love that mindset. What's your next small milestone before the end of the month?"
+      ]
+    }
+  ],
+  "placement": [
+    {
+      "id": "p01",
+      "level": "A1",
+      "kind": "mc",
+      "q": "She ___ green tea every morning before work.",
+      "opts": [
+        "drink",
+        "drinks",
+        "is drinking",
+        "drinking"
+      ],
+      "ans": [
+        "drinks"
+      ],
+      "exp": "Routine + 3. Person Singular → drinks."
+    },
+    {
+      "id": "p02",
+      "level": "A1",
+      "kind": "mc",
+      "q": "I am waiting ___ the bus at the corner.",
+      "opts": [
+        "on",
+        "at",
+        "for",
+        "to"
+      ],
+      "ans": [
+        "for"
+      ],
+      "exp": "Feste Verbindung: wait FOR something."
+    },
+    {
+      "id": "p03",
+      "level": "A1",
+      "kind": "gap",
+      "q": "Übersetze das fehlende Wort: 'Kannst du mir das erklären?' → Can you explain this ___ me?",
+      "ans": [
+        "to"
+      ],
+      "exp": "Immer 'explain something TO someone'."
+    },
+    {
+      "id": "p04",
+      "level": "A2",
+      "kind": "mc",
+      "q": "Thanks for your helpful ___! It solved my problem.",
+      "opts": [
+        "advices",
+        "an advice",
+        "advice",
+        "advise"
+      ],
+      "ans": [
+        "advice"
+      ],
+      "exp": "'advice' (Nomen) ist unzählbar; 'advise' ist das Verb."
+    },
+    {
+      "id": "p05",
+      "level": "A2",
+      "kind": "mc",
+      "q": "While I ___ dinner, my friend called from Leipzig.",
+      "opts": [
+        "cooked",
+        "was cooking",
+        "have cooked",
+        "am cooking"
+      ],
+      "ans": [
+        "was cooking"
+      ],
+      "exp": "Hintergrundhandlung in der Vergangenheit → Past Continuous."
+    },
+    {
+      "id": "p06",
+      "level": "A2",
+      "kind": "translate",
+      "q": "Übersetze ins Englische: 'Ich bin gestern mit dem Fahrrad zur Arbeit gefahren.'",
+      "ans": [
+        "I cycled to work yesterday.",
+        "I rode my bike to work yesterday.",
+        "I went to work by bike yesterday.",
+        "I went to work by bicycle yesterday."
+      ],
+      "keywords": [
+        "yesterday",
+        "work"
+      ],
+      "exp": "Vergangenheit + Ort vor Zeit: 'I cycled / rode my bike to work yesterday.'"
+    },
+    {
+      "id": "p07",
+      "level": "B1",
+      "kind": "mc",
+      "q": "I have lived in this neighborhood ___ five years.",
+      "opts": [
+        "since",
+        "for",
+        "during",
+        "from"
+      ],
+      "ans": [
+        "for"
+      ],
+      "exp": "Zeitdauer ('five years') verlangt 'for', nicht 'since'."
+    },
+    {
+      "id": "p08",
+      "level": "B1",
+      "kind": "mc",
+      "q": "I'm really looking forward to ___ you at the park.",
+      "opts": [
+        "meet",
+        "meeting",
+        "met",
+        "have met"
+      ],
+      "ans": [
+        "meeting"
+      ],
+      "exp": "Nach 'look forward to' folgt immer das Gerund (-ing)."
+    },
+    {
+      "id": "p09",
+      "level": "B1",
+      "kind": "gap",
+      "q": "Ergänze: 'Du musst nichts installieren' → You ___ (not / have) to install anything.",
+      "ans": [
+        "don't have",
+        "do not have"
+      ],
+      "exp": "Freiwilligkeit ('nicht müssen') = don't have to (nicht mustn't!)."
+    },
+    {
+      "id": "p10",
+      "level": "B2",
+      "kind": "mc",
+      "q": "___ the strict scoring rules, users appreciate the honest feedback.",
+      "opts": [
+        "Although",
+        "Despite",
+        "Despite of",
+        "Even though"
+      ],
+      "ans": [
+        "Despite"
+      ],
+      "exp": "Vor Nomengruppe steht 'Despite' (ohne 'of')."
+    },
+    {
+      "id": "p11",
+      "level": "B2",
+      "kind": "gap",
+      "q": "Indirekte Frage: 'Kannst du mir sagen, wo der Bahnhof ist?' → Could you tell me where ___?",
+      "ans": [
+        "the station is",
+        "the train station is"
+      ],
+      "exp": "Indirekte Frage: Subjekt vor Verb ('where the station is')."
+    },
+    {
+      "id": "p12",
+      "level": "B2",
+      "kind": "translate",
+      "q": "Übersetze ins Englische: 'Ich hätte ein Backup speichern sollen.'",
+      "ans": [
+        "I should have saved a backup.",
+        "I ought to have saved a backup."
+      ],
+      "keywords": [
+        "should",
+        "have",
+        "backup"
+      ],
+      "exp": "Past Modal für Bedauern: 'I should have saved a backup.'"
+    },
+    {
+      "id": "p13",
+      "level": "C1",
+      "kind": "mc",
+      "q": "___ earlier about the single-file limit, we would have split the app from day one.",
+      "opts": [
+        "If we knew",
+        "Had we known",
+        "Would we have known",
+        "Were we knowing"
+      ],
+      "ans": [
+        "Had we known"
+      ],
+      "exp": "C1-Inversion im Third Conditional: 'Had we known...' = 'If we had known...'."
+    },
+    {
+      "id": "p14",
+      "level": "C1",
+      "kind": "mc",
+      "q": "An inflated score tends to ___ complacency rather than genuine progress.",
+      "opts": [
+        "foster",
+        "alleviate",
+        "conflate",
+        "eschew"
+      ],
+      "ans": [
+        "foster"
+      ],
+      "exp": "'foster' = fördern/begünstigen (hier: Selbstzufriedenheit fördern)."
+    },
+    {
+      "id": "p15",
+      "level": "C2",
+      "kind": "translate",
+      "q": "Übersetze präzise ins Englische: 'Vermenge niemals passives Erkennen mit aktiver Sprachflüssigkeit.'",
+      "ans": [
+        "Never conflate passive recognition with active fluency.",
+        "Never confuse passive recognition with active fluency."
+      ],
+      "keywords": [
+        "passive",
+        "active",
+        "fluency"
+      ],
+      "exp": "C2-Präzision: 'Never conflate passive recognition with active fluency.'"
+    }
+  ]
+}
