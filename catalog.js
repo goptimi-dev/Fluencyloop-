@@ -1,5 +1,5 @@
-import { LEVELS, LEVEL_INDEX, normalizeText } from "./utils.js?v=3";
-import { createCustomSlot, DEFAULT_EVP_TARGETS } from "./storage.js?v=3";
+import { LEVELS, LEVEL_INDEX, normalizeText } from "./utils.js?v=4";
+import { createCustomSlot, DEFAULT_EVP_TARGETS } from "./storage.js?v=4";
 
 export const CATALOG_PATHS = {
   starter: {
@@ -11,43 +11,173 @@ export const CATALOG_PATHS = {
     expectedHint: "Kein Datei-Upload nötig – direkt eingebaut.",
     needsFiles: false
   },
+  kelly: {
+    id: "kelly",
+    name: "Kelly Wordlist (~9.000 Wörter, ~1.500/Stufe)",
+    shortName: "Kelly Wordlist",
+    badge: "Open Source · ~1.500/Stufe",
+    desc: "EU-Forschungsprojekt (Univ. Göteborg) mit ca. 1.500 Wörtern pro Lernniveau A1–C2, sortiert nach Häufigkeit (IPM/WPM). Direkt per 1-Klick online ladbar oder als eigene Datei.",
+    expectedHint: "1-Klick Online-Download oder eigene Datei (en.json / kelly_en.csv / .tsv)",
+    needsFiles: true
+  },
   cefrj: {
     id: "cefrj",
     name: "CEFR-J + Octanove (~9.500 Wörter, A1–C2)",
     shortName: "CEFR-J + Octanove",
-    badge: "Empfohlen",
-    desc: "Wissenschaftliche CEFR-Liste (Tokyo Univ. of Foreign Studies): CEFR-J (A1–B2) + Octanove (C1–C2). Mit optionaler EN–DE-Wörterbuchdatei werden deutsche Übersetzungen automatisch zugeordnet.",
-    expectedHint: "Dateien: cefrj-vocabulary-profile-1.5.csv (+ optional octanove-vocabulary-profile-c1c2-1.0.csv)",
-    needsFiles: true
-  },
-  kelly: {
-    id: "kelly",
-    name: "Kelly Wordlist (~9.000 Wörter, A1–C2)",
-    shortName: "Kelly Wordlist",
-    badge: "Open Source (CC BY-SA)",
-    desc: "EU-Forschungsprojekt (Univ. Göteborg) mit ~1.500 Wörtern je Stufe A1–C2, sortiert nach Worthäufigkeit (WPM). Erkennt sowohl zweisprachige als auch englische Kelly-CSVs (+ optionales EN–DE-Wörterbuch).",
-    expectedHint: "Datei: kelly_en.csv / kelly_english.tsv (CSV, TSV oder JSON)",
+    badge: "Empfohlen · A1–C2",
+    desc: "Wissenschaftliches Open-Language-Profile (Tokyo Univ. of Foreign Studies): CEFR-J (A1–B2) + Octanove (C1–C2). Direkt per 1-Klick inkl. EN–DE-Wörterbuch ladbar.",
+    expectedHint: "1-Klick Online-Download oder eigene Dateien (cefrj-vocabulary-profile-1.5.csv + octanove-vocabulary-profile-c1c2-1.0.csv)",
     needsFiles: true
   },
   ngsl: {
     id: "ngsl",
-    name: "NGSL + NAWL + BSL (~5.000+ Wörter, Frequenz-Mapping)",
+    name: "NGSL + NAWL + BSL (~5.000+ Wörter, Frequenz)",
     shortName: "NGSL / NAWL / BSL",
     badge: "Open Source (CC BY-SA)",
     desc: "New General Service List (Alltag), Academic (NAWL) & Business (BSL). Mappt Häufigkeitsränge automatisch auf A1 (am häufigsten) bis C2 (selten/fachspezifisch).",
-    expectedHint: "Dateien: NGSL.csv (+ optional NAWL.csv und/oder BSL.csv – alle zusammen auswählbar)",
+    expectedHint: "1-Klick Online-Download oder eigene Dateien (NGSL.csv + NAWL.csv + BSL.txt)",
     needsFiles: true
   }
 };
 
-// Default frequency rank cutoffs for NGSL core vocabulary (1 = most frequent -> A1!)
-export const DEFAULT_NGSL_BANDS = {
-  a1Max: 500,   // Rang 1–500 -> A1 (häufigste Kernwörter)
-  a2Max: 1200,  // Rang 501–1.200 -> A2
-  b1Max: 2100,  // Rang 1.201–2.100 -> B1
-  b2Max: 3200,  // Rang 2.101–3.200 -> B2
-  c1Max: 5000   // Rang 3.201–5.000 -> C1, darüber -> C2
+export const ONLINE_CATALOG_SOURCES = {
+  kelly: [
+    {
+      name: "kelly_en.json",
+      urls: [
+        "https://raw.githubusercontent.com/kotoshu/frequency-list-kelly/main/data/en.json",
+        "https://cdn.jsdelivr.net/gh/kotoshu/frequency-list-kelly@main/data/en.json",
+        "https://raw.githubusercontent.com/kotoshu/frequency-list-kelly/master/data/en.json",
+        "https://cdn.jsdelivr.net/gh/kotoshu/frequency-list-kelly@master/data/en.json"
+      ]
+    }
+  ],
+  cefrj: [
+    {
+      name: "cefrj-vocabulary-profile-1.5.csv",
+      urls: [
+        "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/cefrj-vocabulary-profile-1.5.csv",
+        "https://cdn.jsdelivr.net/gh/openlanguageprofiles/olp-en-cefrj@master/cefrj-vocabulary-profile-1.5.csv"
+      ]
+    },
+    {
+      name: "octanove-vocabulary-profile-c1c2-1.0.csv",
+      urls: [
+        "https://raw.githubusercontent.com/openlanguageprofiles/olp-en-cefrj/master/octanove-vocabulary-profile-c1c2-1.0.csv",
+        "https://cdn.jsdelivr.net/gh/openlanguageprofiles/olp-en-cefrj@master/octanove-vocabulary-profile-c1c2-1.0.csv"
+      ]
+    }
+  ],
+  ngsl: [
+    {
+      name: "NGSL-1.01.csv",
+      urls: [
+        "https://raw.githubusercontent.com/koba-ninkigumi/ngsl/master/NGSL-1.01.csv",
+        "https://cdn.jsdelivr.net/gh/koba-ninkigumi/ngsl@master/NGSL-1.01.csv"
+      ]
+    },
+    {
+      name: "NAWL-1.0.csv",
+      urls: [
+        "https://raw.githubusercontent.com/koba-ninkigumi/ngsl/master/NAWL-1.0.csv",
+        "https://cdn.jsdelivr.net/gh/koba-ninkigumi/ngsl@master/NAWL-1.0.csv"
+      ]
+    },
+    {
+      name: "BSL-1.01.txt",
+      urls: [
+        "https://raw.githubusercontent.com/koba-ninkigumi/ngsl/master/BSL-1.01.txt",
+        "https://cdn.jsdelivr.net/gh/koba-ninkigumi/ngsl@master/BSL-1.01.txt"
+      ]
+    }
+  ]
 };
+
+export const ONLINE_DICT_SOURCES = [
+  {
+    name: "english_german.json",
+    urls: [
+      "https://raw.githubusercontent.com/hathibelagal/German-English-JSON-Dictionary/master/english_german.json",
+      "https://cdn.jsdelivr.net/gh/hathibelagal/German-English-JSON-Dictionary@master/english_german.json"
+    ]
+  },
+  {
+    name: "german_english.json",
+    urls: [
+      "https://raw.githubusercontent.com/hathibelagal/German-English-JSON-Dictionary/master/german_english.json",
+      "https://cdn.jsdelivr.net/gh/hathibelagal/German-English-JSON-Dictionary@master/german_english.json"
+    ]
+  }
+];
+
+export const DEFAULT_NGSL_BANDS = {
+  a1Max: 500,
+  a2Max: 1200,
+  b1Max: 2100,
+  b2Max: 3200,
+  c1Max: 5000
+};
+
+async function fetchWithTimeout(url, ms = 18000) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  const timer = ctrl ? setTimeout(() => ctrl.abort(), ms) : null;
+  try {
+    const res = await fetch(url, ctrl ? { signal: ctrl.signal } : undefined);
+    if (timer) clearTimeout(timer);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    return await res.text();
+  } catch (err) {
+    if (timer) clearTimeout(timer);
+    throw err;
+  }
+}
+
+async function fetchFirstOk(urls) {
+  let lastErr = null;
+  for (const url of urls) {
+    try {
+      return await fetchWithTimeout(url, 18000);
+    } catch (err) {
+      lastErr = new Error(`${url}: ${err?.message || err}`);
+    }
+  }
+  throw lastErr || new Error("Download fehlgeschlagen");
+}
+
+export async function fetchOnlineDictionary(onProgress = null) {
+  const merged = new Map();
+  let loadedAny = false;
+  for (const src of ONLINE_DICT_SOURCES) {
+    try {
+      if (onProgress) onProgress(`Lade EN–DE-Wörterbuch (${src.name})…`);
+      const text = await fetchFirstOk(src.urls);
+      const map = parseDictionaryText(text, src.name);
+      for (const [k, v] of map.entries()) {
+        if (!merged.has(k)) merged.set(k, v);
+      }
+      if (map.size > 0) loadedAny = true;
+    } catch { /* fallback to next dict source */ }
+  }
+  return loadedAny ? merged : null;
+}
+
+export async function fetchOnlineCatalogBundle(pathId, includeDict = true, onProgress = null) {
+  const defs = ONLINE_CATALOG_SOURCES[pathId];
+  if (!defs || !defs.length) throw new Error(`Unbekannter Online-Pfad: ${pathId}`);
+
+  if (onProgress) onProgress(`Lade ${CATALOG_PATHS[pathId]?.shortName || pathId} von GitHub/CDN…`);
+  const filePromises = defs.map(async (d) => ({
+    name: d.name,
+    text: await fetchFirstOk(d.urls)
+  }));
+  const dictPromise = includeDict ? fetchOnlineDictionary(onProgress) : Promise.resolve(null);
+
+  const [files, dictMap] = await Promise.all([
+    Promise.all(filePromises),
+    dictPromise
+  ]);
+  return { files, dictMap };
+}
 
 function detectDelim(line) {
   const counts = {
@@ -85,22 +215,21 @@ function normalizeCefr(val) {
 
 function cleanLemma(raw) {
   let s = String(raw || "").trim();
-  // Remove trailing homograph numbers or parenthetical notes like "bank (1)" or "lead_1"
   s = s.replace(/\s*\([^)]*\)\s*$/g, "").replace(/_\d+$/g, "").trim();
-  // If slash-separated variants like "color/colour", take primary headword
   if (s.includes("/") && s.length < 40) s = s.split("/")[0].trim();
   return s;
 }
 
-// Parse an open EN->DE dictionary file (FreeDict TEI XML, TSV, CSV, dict.cc, JSON/JSONL)
-export function parseDictionaryText(rawText) {
+export function parseDictionaryText(rawText, filenameHint = "") {
   const dict = new Map();
   const text = String(rawText || "").trim();
   if (!text) return dict;
+  const fname = String(filenameHint || "").toLowerCase();
+  const isInvertedDeEn = fname.includes("german_english") || fname.includes("de-en") || fname.includes("deu-eng");
 
   const addEntry = (enRaw, deRaw) => {
-    const en = cleanLemma(enRaw);
-    const de = String(deRaw || "").replace(/\s+/g, " ").trim();
+    const en = cleanLemma(String(enRaw || "").replace(/^to\s+/i, "").replace(/\{[^}]*\}|\[[^\]]*\]/g, ""));
+    const de = String(deRaw || "").replace(/\{[^}]*\}|\[[^\]]*\]/g, "").replace(/\s+/g, " ").trim();
     if (!en || !de || en.length > 60) return;
     const key = normalizeText(en);
     if (!key) return;
@@ -112,7 +241,7 @@ export function parseDictionaryText(rawText) {
     }
   };
 
-  // 1. FreeDict TEI XML (<entry>...<orth>word</orth>...<quote>Übersetzung</quote>...</entry>)
+  // 1. FreeDict TEI XML
   if (text.includes("<TEI") || text.includes("<entry")) {
     const entryRe = /<entry\b[^>]*>([\s\S]*?)<\/entry>/gi;
     let m;
@@ -127,7 +256,13 @@ export function parseDictionaryText(rawText) {
         const val = qm[1].trim();
         if (val && !quotes.includes(val)) quotes.push(val);
       }
-      if (quotes.length) addEntry(orthMatch[1], quotes.join(" / "));
+      if (quotes.length) {
+        if (isInvertedDeEn) {
+          for (const enCand of quotes) addEntry(enCand, orthMatch[1]);
+        } else {
+          addEntry(orthMatch[1], quotes.join(" / "));
+        }
+      }
     }
     if (dict.size > 0) return dict;
   }
@@ -145,15 +280,21 @@ export function parseDictionaryText(rawText) {
         }
       } else if (parsed && typeof parsed === "object") {
         for (const [k, v] of Object.entries(parsed)) {
-          if (typeof v === "string") addEntry(k, v);
-          else if (Array.isArray(v)) addEntry(k, v.slice(0, 3).join(" / "));
+          const valStr = typeof v === "string" ? v : (Array.isArray(v) ? v.slice(0, 3).join(" / ") : "");
+          if (!valStr) continue;
+          if (isInvertedDeEn) {
+            const enParts = valStr.split(/[;,]/).map((s) => s.trim()).filter(Boolean);
+            for (const ep of enParts.slice(0, 4)) addEntry(ep, k);
+          } else {
+            addEntry(k, valStr);
+          }
         }
       }
       if (dict.size > 0) return dict;
     } catch { /* fall through */ }
   }
 
-  // 3. JSONL (e.g. Kaikki.org Wiktionary extract)
+  // 3. JSONL (Kaikki / Wiktionary)
   if (text.startsWith("{") && text.includes("\n{")) {
     const lines = text.split(/\r?\n/);
     for (const line of lines) {
@@ -164,8 +305,7 @@ export function parseDictionaryText(rawText) {
         if (!en) continue;
         let de = obj.de || obj.translation || "";
         if (!de && Array.isArray(obj.translations)) {
-          const deTr = obj.translations.filter((t) => t.lang_code === "de" || t.code === "de" || t.lang === "German").map((t) => t.word).filter(Boolean);
-          de = deTr.slice(0, 3).join(" / ");
+          de = obj.translations.filter((t) => t.lang_code === "de" || t.code === "de" || t.lang === "German").map((t) => t.word).filter(Boolean).slice(0, 3).join(" / ");
         }
         if (!de && Array.isArray(obj.senses)) {
           for (const s of obj.senses) {
@@ -176,12 +316,29 @@ export function parseDictionaryText(rawText) {
           }
         }
         if (de) addEntry(en, de);
-      } catch { /* skip malformed line */ }
+      } catch { /* skip */ }
     }
     if (dict.size > 0) return dict;
   }
 
-  // 4. TSV / CSV / dict.cc plain text
+  // 4. TU Chemnitz Ding format ("deutsch :: englisch")
+  if (text.includes(" :: ")) {
+    const lines = text.split(/\r?\n/);
+    for (const rawLine of lines) {
+      const line = rawLine.trim();
+      if (!line || line.startsWith("#")) continue;
+      const parts = line.split(" :: ");
+      if (parts.length < 2) continue;
+      const deSide = parts[0].split("|")[0].split(";")[0].trim();
+      const enCandidates = parts[1].split(/[|;]/).map((s) => s.trim()).filter(Boolean);
+      for (const enC of enCandidates.slice(0, 3)) {
+        if (enC.split(" ").length <= 3) addEntry(enC, deSide);
+      }
+    }
+    if (dict.size > 0) return dict;
+  }
+
+  // 5. TSV / CSV / dict.cc plain text
   const lines = text.split(/\r?\n/);
   let delim = null;
   for (const rawLine of lines) {
@@ -191,21 +348,17 @@ export function parseDictionaryText(rawText) {
     const cols = splitCsvLine(line, delim);
     if (cols.length < 2) continue;
     const c0 = cols[0].toLowerCase();
-    if (["en", "english", "word", "headword", "lemma"].includes(c0)) continue;
-    // Strip bracketed grammar tags like "{m}" or "[coll.]" from dict.cc exports
-    const enClean = cols[0].replace(/\{[^}]*\}|\[[^\]]*\]/g, "").trim();
-    const deClean = cols[1].replace(/\{[^}]*\}|\[[^\]]*\]/g, "").trim();
-    if (enClean && deClean) addEntry(enClean, deClean);
+    if (["en", "english", "word", "headword", "lemma", "de", "german"].includes(c0)) continue;
+    if (isInvertedDeEn) addEntry(cols[1], cols[0]);
+    else addEntry(cols[0], cols[1]);
   }
   return dict;
 }
 
-// Parse one or more uploaded catalog files according to path ("cefrj" | "kelly" | "ngsl")
 export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [], ngslBands = DEFAULT_NGSL_BANDS }) {
   const baseByKey = new Map();
   for (const w of baseVocab) baseByKey.set(normalizeText(w.en), w);
 
-  // Collect raw parsed candidates across all uploaded files
   const candidates = [];
 
   for (const fileObj of files) {
@@ -213,34 +366,52 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     const text = String(fileObj.text || "").trim();
     if (!text) continue;
 
-    // Detect sub-corpus for NGSL/NAWL/BSL based on filename
     let subCorpus = "core";
     if (fname.includes("nawl") || fname.includes("academic")) subCorpus = "nawl";
     else if (fname.includes("bsl") || fname.includes("business")) subCorpus = "bsl";
     else if (fname.includes("octanove") || fname.includes("c1c2")) subCorpus = "octanove";
 
-    // JSON catalog support
+    // JSON catalog support (Kotoshu Kelly full_list / cefr_levels + generic JSON arrays)
     if (text.startsWith("[") || text.startsWith("{")) {
       try {
         const parsed = JSON.parse(text);
-        const arr = Array.isArray(parsed) ? parsed : (parsed.words || parsed.vocab || []);
-        arr.forEach((item, idx) => {
-          const en = cleanLemma(item.en || item.english || item.headword || item.word || item.lemma || item.item);
-          if (!en) return;
-          candidates.push({
-            en,
-            de: String(item.de || item.german || item.translation || "").trim(),
-            cefr: normalizeCefr(item.level || item.cefr || item.CEFR),
-            pos: String(item.pos || item.type || "").trim(),
-            freq: Number(item.wpm || item.sfi || item.frequency || item.freq || 0) || 0,
-            rank: Number(item.rank || item.index || (idx + 1)) || (idx + 1),
-            ex: String(item.ex || item.example || "").trim(),
-            exDe: String(item.exDe || item.exampleDe || "").trim(),
-            hook: String(item.hook || "").trim(),
-            subCorpus
+        let arr = Array.isArray(parsed)
+          ? parsed
+          : (parsed.full_list || parsed.words || parsed.vocab || parsed.entries || null);
+
+        if (!arr && parsed && typeof parsed === "object") {
+          const containerObj = parsed.cefr_levels || parsed.levels || parsed.tiers || {};
+          arr = [];
+          for (const [k, v] of Object.entries(containerObj)) {
+            const lvl = normalizeCefr(k);
+            if (!lvl) continue;
+            const list = Array.isArray(v) ? v : (Array.isArray(v?.words) ? v.words : []);
+            list.forEach((w, i) => {
+              arr.push(typeof w === "string" ? { word: w, cefr: lvl, rank: i + 1 } : { ...w, cefr: w.cefr || lvl });
+            });
+          }
+        }
+
+        if (Array.isArray(arr) && arr.length > 0) {
+          arr.forEach((item, idx) => {
+            if (!item) return;
+            const en = cleanLemma(typeof item === "string" ? item : (item.en || item.english || item.headword || item.word || item.lemma || item.item));
+            if (!en) return;
+            candidates.push({
+              en,
+              de: String(item.de || item.german || item.translation || "").trim(),
+              cefr: normalizeCefr(item.level || item.cefr || item.CEFR),
+              pos: String(item.pos || item.type || "").trim(),
+              freq: Number(item.ipm || item.wpm || item.sfi || item.frequency || item.freq || 0) || 0,
+              rank: Number(item.rank || item.index || (idx + 1)) || (idx + 1),
+              ex: String(item.ex || item.example || "").trim(),
+              exDe: String(item.exDe || item.exampleDe || "").trim(),
+              hook: String(item.hook || "").trim(),
+              subCorpus
+            });
           });
-        });
-        continue;
+          continue;
+        }
       } catch { /* fall through to CSV */ }
     }
 
@@ -250,10 +421,14 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     const delim = detectDelim(lines[0]);
     const headerCols = splitCsvLine(lines[0], delim).map((c) => c.toLowerCase().replace(/[^a-z0-9_ -]/g, "").trim());
     const hasHeader = headerCols.some((c) => [
-      "headword", "word", "lemma", "item", "en", "english", "cefr", "level", "pos", "sfi", "rank", "wpm", "frequency"
+      "headword", "word", "lemma", "item", "en", "english", "cefr", "level", "pos", "sfi", "rank", "wpm", "ipm", "frequency"
     ].includes(c));
 
-    const findCol = (names) => headerCols.findIndex((c) => names.some((n) => c === n || c.includes(n)));
+    // Exact match for short keys (<=3 chars) so "de" never matches "grade"/"index"/"order"
+    const findCol = (names) => headerCols.findIndex((c) =>
+      names.some((n) => (n.length <= 3 ? c === n : (c === n || c.includes(n))))
+    );
+
     let idx = { en: 0, de: -1, cefr: -1, pos: -1, freq: -1, rank: -1, ex: -1, exDe: -1 };
     let startRow = 0;
 
@@ -261,17 +436,16 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
       startRow = 1;
       idx.en = Math.max(0, findCol(["headword", "lemma", "item", "word", "english", "en"]));
       idx.de = findCol(["german", "deutsch", "translation", "de", "meaning", "bedeutung"]);
-      idx.cefr = findCol(["cefr", "level", "ger", "grade", "stufe"]);
+      idx.cefr = findCol(["cefr", "level", "ger", "stufe"]);
       idx.pos = findCol(["pos", "part of speech", "word class", "type"]);
-      idx.freq = findCol(["wpm", "sfi", "freq", "frequency", "adjusted"]);
-      idx.rank = findCol(["rank", "id", "order", "number"]);
+      idx.freq = findCol(["ipm", "wpm", "sfi", "freq", "frequency", "adjusted"]);
+      idx.rank = findCol(["rank", "order", "number"]);
       idx.ex = findCol(["example", "sentence", "ex"]);
       idx.exDe = findCol(["exde", "example_de", "sentence_de"]);
     } else {
-      // Headerless heuristic by path
-      if (pathId === "cefrj") idx = { en: 0, pos: 1, cefr: 2, de: 3, freq: -1, rank: -1, ex: -1, exDe: -1 };
+      if (pathId === "cefrj") idx = { en: 0, pos: 1, cefr: 2, de: -1, freq: -1, rank: -1, ex: -1, exDe: -1 };
       else if (pathId === "kelly") idx = { en: 0, cefr: 1, pos: 2, freq: 3, de: 4, rank: -1, ex: -1, exDe: -1 };
-      else idx = { en: 0, rank: 1, freq: 2, de: 3, cefr: -1, pos: -1, ex: -1, exDe: -1 };
+      else idx = { en: 0, rank: 1, freq: 2, de: -1, cefr: -1, pos: -1, ex: -1, exDe: -1 };
     }
 
     let rowRank = 0;
@@ -283,7 +457,6 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
       rowRank++;
 
       let cefr = idx.cefr >= 0 ? normalizeCefr(cols[idx.cefr]) : null;
-      // Fallback: scan any column for CEFR tag if headerless or column shifted
       if (!cefr && pathId !== "ngsl") {
         for (const c of cols) {
           const found = normalizeCefr(c);
@@ -294,7 +467,7 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
       const rawFreq = idx.freq >= 0 ? parseFloat(String(cols[idx.freq] || "").replace(",", ".")) : NaN;
       const rawRank = idx.rank >= 0 ? parseInt(String(cols[idx.rank] || ""), 10) : NaN;
       let de = idx.de >= 0 ? (cols[idx.de] || "").trim() : "";
-      if (normalizeCefr(de)) de = ""; // Don't accidentally treat CEFR badge as German translation
+      if (normalizeCefr(de)) de = "";
 
       candidates.push({
         en,
@@ -311,12 +484,11 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     }
   }
 
-  // Assign CEFR levels for NGSL/NAWL/BSL via scientific frequency bands (most frequent = A1 -> rare = C2!)
+  // NGSL/NAWL/BSL scientific frequency -> CEFR mapping (most frequent = A1 -> rare/specialized = C2)
   if (pathId === "ngsl") {
     const coreItems = candidates.filter((c) => c.subCorpus === "core");
     const specItems = candidates.filter((c) => c.subCorpus === "nawl" || c.subCorpus === "bsl");
 
-    // Sort core by frequency descending if present, else by rank ascending
     const hasCoreFreq = coreItems.some((c) => c.freq > 0);
     coreItems.sort((a, b) => hasCoreFreq ? (b.freq - a.freq) : (a.rank - b.rank));
 
@@ -333,7 +505,6 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
       else item.cefr = "C2";
     });
 
-    // Map NAWL (academic) & BSL (business) across B2 (top 45%), C1 (mid 35%), C2 (bottom 20%)
     const hasSpecFreq = specItems.some((c) => c.freq > 0);
     specItems.sort((a, b) => hasSpecFreq ? (b.freq - a.freq) : (a.rank - b.rank));
     const totalSpec = Math.max(1, specItems.length);
@@ -347,7 +518,7 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     });
   }
 
-  // Deduplicate by normalized English lemma: keep lowest CEFR level (first encountered/core sense)
+  // Deduplicate by normalized English lemma: keep lowest CEFR level
   const merged = new Map();
   for (const c of candidates) {
     const key = normalizeText(c.en);
@@ -365,14 +536,12 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     }
   }
 
-  // Build final FluencyLoop word objects, enriching from uploaded dictionary AND built-in 600 curated starter words
   const words = [];
   let translatedCount = 0;
   let enrichedFromStarter = 0;
   let untranslatedCount = 0;
   const perLevelCounts = { A1: 0, A2: 0, B1: 0, B2: 0, C1: 0, C2: 0 };
 
-  // Sort within each level by frequency desc / rank asc so pulling 100 words gives the most important ones first!
   const sortedCandidates = Array.from(merged.values()).sort((a, b) => {
     const ld = LEVEL_INDEX[a.cefr] - LEVEL_INDEX[b.cefr];
     if (ld !== 0) return ld;
@@ -385,9 +554,8 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
     const starterHit = baseByKey.get(key);
     const dictHit = dictMap ? dictMap.get(key) : null;
 
-    let de = item.de || dictHit || (starterHit ? starterHit.de : "");
-    let hasTranslation = Boolean(de);
-    if (hasTranslation) translatedCount++;
+    let de = item.de || (starterHit ? starterHit.de : "") || dictHit || "";
+    if (de) translatedCount++;
     else {
       untranslatedCount++;
       de = "(noch ohne DE-Übersetzung)";
@@ -430,18 +598,11 @@ export function parseCatalogFiles({ pathId, files, dictMap = null, baseVocab = [
   };
 }
 
-// Cleanly switch the active catalog path:
-// 1) Automatically snapshots current state into a backup slot
-// 2) Optionally carries over SRS progress for matching English words
-// 3) Sets exact evpTargets = real level word counts of the new catalog!
 export function activateCatalogPath({ container, state, baseVocab, parsedCatalog, carryOverProgress = true }) {
   const pathMeta = CATALOG_PATHS[parsedCatalog.pathId] || { shortName: parsedCatalog.pathId };
-
-  // 1. Auto-backup before switching
   const prevName = state.activeCatalogName || "Starter (600)";
   createCustomSlot(container, `Auto-Backup (${prevName})`, state);
 
-  // 2. Build old word progress map keyed by normalized English word
   const oldProgressByEn = new Map();
   if (carryOverProgress) {
     const oldAll = new Map();
@@ -454,13 +615,11 @@ export function activateCatalogPath({ container, state, baseVocab, parsedCatalog
     }
   }
 
-  // 3. Replace catalog cleanly
   state.activeCatalogPath = parsedCatalog.pathId;
   state.activeCatalogName = `${pathMeta.shortName} (${parsedCatalog.stats.total.toLocaleString("de-DE")} Wörter)`;
   state.catalogReplaceBase = true;
   state.catalogWords = parsedCatalog.words;
 
-  // Rebuild vocabProgress cleanly for the new path (carrying over matching words + keeping customWords progress)
   const nextProgress = {};
   let carriedCount = 0;
   for (const w of parsedCatalog.words) {
@@ -475,7 +634,7 @@ export function activateCatalogPath({ container, state, baseVocab, parsedCatalog
   }
   state.vocabProgress = nextProgress;
 
-  // 4. Set exact CEFR target sizes from the real loaded catalog!
+  // Set exact CEFR target sizes to the REAL loaded level counts!
   for (const lvl of LEVELS) {
     const cnt = parsedCatalog.stats.perLevel[lvl] || 0;
     state.evpTargets[lvl] = cnt > 0 ? cnt : DEFAULT_EVP_TARGETS[lvl];
@@ -484,7 +643,6 @@ export function activateCatalogPath({ container, state, baseVocab, parsedCatalog
   return { carriedCount, total: parsedCatalog.stats.total };
 }
 
-// Enrich an already-loaded catalog in place with a newly uploaded EN->DE dictionary (zero progress loss!)
 export function enrichActiveCatalogWithDict(state, dictMap) {
   if (!dictMap || dictMap.size === 0 || !Array.isArray(state.catalogWords)) return 0;
   let updated = 0;
@@ -505,7 +663,6 @@ export function resetToStarterCatalog(container, state, baseVocab) {
   if (state.catalogReplaceBase && (state.catalogWords || []).length > 0) {
     createCustomSlot(container, `Auto-Backup (${prevName})`, state);
   }
-  // Carry over matching words back into starter catalog
   const oldProgressByEn = new Map();
   const oldById = new Map((state.catalogWords || []).map((w) => [w.id, w]));
   for (const [wid, prog] of Object.entries(state.vocabProgress || {})) {

@@ -1,15 +1,28 @@
-import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=3";
-import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=3";
-import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=3";
+import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=4";
+import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=4";
+import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=4";
 
 export const DURATION_TASKS = { 5: 7, 10: 14, 15: 21, 30: 38 };
 
 function buildDistractors(allWords, targetWord, field = "de", count = 3) {
-  const pool = shuffle(allWords.filter((w) => w.id !== targetWord.id && w[field] && w[field] !== targetWord[field]));
   const picked = [];
-  for (const w of pool) {
-    if (!picked.includes(w[field])) picked.push(w[field]);
-    if (picked.length >= count) break;
+  const n = allWords.length;
+  const maxTries = Math.min(n * 3, 240);
+  for (let i = 0; i < maxTries && picked.length < count && n > 1; i++) {
+    const w = allWords[Math.floor(Math.random() * n)];
+    if (!w || w.id === targetWord.id) continue;
+    const val = w[field];
+    if (!val || val === "(noch ohne DE-Übersetzung)" || val === targetWord[field]) continue;
+    if (!picked.includes(val)) picked.push(val);
+  }
+  if (picked.length < count) {
+    for (const w of allWords) {
+      if (picked.length >= count) break;
+      if (!w || w.id === targetWord.id) continue;
+      const val = w[field];
+      if (!val || val === "(noch ohne DE-Übersetzung)" || val === targetWord[field]) continue;
+      if (!picked.includes(val)) picked.push(val);
+    }
   }
   return shuffle([targetWord[field], ...picked]);
 }
@@ -30,6 +43,7 @@ export function createVocabTask(word, allWords, mode = "auto", reason = "") {
     : mode;
   // If word comes from an open corpus without example sentence, skip cloze & prefer MC / listening / speaking
   if (chosenMode === "vocab_cloze" && !word.ex) chosenMode = "vocab_mc";
+  if ((chosenMode === "vocab_mc" || chosenMode === "vocab_listen") && (!word.de || word.de === "(noch ohne DE-Übersetzung)")) chosenMode = "vocab_speak";
 
   if (chosenMode === "translate_de_en") {
     return {

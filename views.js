@@ -1,9 +1,9 @@
-import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js?v=3";
-import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js?v=3";
-import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js?v=3";
-import { hasSpeechRecognition } from "./speech.js?v=3";
-import { getStorageBackendName } from "./storage.js?v=3";
-import { CATALOG_PATHS, DEFAULT_NGSL_BANDS } from "./catalog.js?v=3";
+import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js?v=4";
+import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js?v=4";
+import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js?v=4";
+import { hasSpeechRecognition } from "./speech.js?v=4";
+import { getStorageBackendName } from "./storage.js?v=4";
+import { CATALOG_PATHS, ONLINE_CATALOG_SOURCES, DEFAULT_NGSL_BANDS } from "./catalog.js?v=4";
 
 function renderSrsDots(prog) {
   if (!prog) return `<span class="badge">Im Pool</span>`;
@@ -579,10 +579,28 @@ export function renderVocabView(ctx) {
       </div>
     </section>
 
+    ${!state.catalogReplaceBase ? `
+      <section class="card" style="border-color:var(--primary);background:var(--primary-soft);">
+        <div class="card-title">
+          <span>🌐 Vollen Open-Source-Wortschatz per 1-Klick laden (1.500+ Wörter je Niveau)</span>
+          <span class="badge badge-primary">Aktuell: Starter (100/Stufe)</span>
+        </div>
+        <p class="section-sub" style="margin-bottom:10px;">Im eingebauten Starter stecken 100 Wörter je Stufe (600 gesamt). Tippe auf einen der drei freien Vollkataloge, um direkt <strong>5.000 bis 9.500 Wörter inkl. EN–DE-Übersetzungen</strong> zu laden – danach kannst du pro Niveau alle ~1.500+ Wörter ziehen:</p>
+        ${ui.catalogLoadingMsg ? `<div class="small mb-8" style="font-weight:700;color:var(--primary);">⏳ ${esc(ui.catalogLoadingMsg)}</div>` : ""}
+        ${ui.catalogErrorMsg ? `<div class="small mb-8" style="color:var(--danger);">⚠️ ${esc(ui.catalogErrorMsg)}</div>` : ""}
+        <div class="row-gap">
+          <button class="btn btn-sm btn-primary" data-action="quick-load-online-catalog" data-path="kelly" ${ui.catalogLoadingMsg ? "disabled" : ""}>🌐 Kelly laden (~9.000 · ~1.500/Stufe)</button>
+          <button class="btn btn-sm btn-primary" data-action="quick-load-online-catalog" data-path="cefrj" ${ui.catalogLoadingMsg ? "disabled" : ""}>🌐 CEFR-J + Octanove (~9.500)</button>
+          <button class="btn btn-sm btn-soft" data-action="quick-load-online-catalog" data-path="ngsl" ${ui.catalogLoadingMsg ? "disabled" : ""}>🌐 NGSL + NAWL + BSL (~5.000+)</button>
+          <button class="btn btn-sm btn-ghost" data-action="open-catalog">⚙️ Optionen / Eigene Dateien</button>
+        </div>
+      </section>
+    ` : ""}
+
     <section class="card">
       <div class="card-title">
         <span>📊 Niveau-Übersicht (A1–C2) &amp; Neue Vokabeln nachziehen</span>
-        <button class="btn btn-xs btn-primary" data-action="pull-all-levels" ${vb.total.openInCatalog === 0 ? "disabled" : ""}>＋ Alle offenen über alle Stufen (${vb.total.openInCatalog})</button>
+        <button class="btn btn-xs btn-primary" data-action="pull-all-levels" ${vb.total.openInCatalog === 0 ? "disabled" : ""}>＋ Alle offenen über alle Stufen (${vb.total.openInCatalog.toLocaleString("de-DE")})</button>
       </div>
       <div class="row-gap mb-8">
         <span class="small muted">Zieh-Menge pro Klick:</span>
@@ -618,23 +636,23 @@ export function renderVocabView(ctx) {
               <strong>Niveau ${r.level}</strong>
               <span class="badge">${r.loaded} geladen</span>
             </div>
-            <div class="small muted">Katalog: ${r.catalogCount} · Offen: <strong>${r.openInCatalog}</strong> · Archiv: ${r.archived}</div>
+            <div class="small muted">Im Katalog: <strong>${r.catalogCount.toLocaleString("de-DE")}</strong> · Offen: <strong>${r.openInCatalog.toLocaleString("de-DE")}</strong> · Archiv: ${r.archived.toLocaleString("de-DE")}</div>
             <div class="level-stat-line">
-              <span>Gekonnt (geladen): ${r.mastered}/${r.loaded}</span>
+              <span>Gekonnt (geladen): ${r.mastered.toLocaleString("de-DE")}/${r.loaded.toLocaleString("de-DE")}</span>
               <strong>${fmtPct(r.pctMasteredOfLoaded)}</strong>
             </div>
             <div class="progress-track sm"><div class="progress-fill success" style="width:${Math.min(100, r.pctMasteredOfLoaded)}%"></div></div>
             <div class="level-stat-line">
-              <span>Gesamt (${r.target}): ${r.mastered}/${r.target}</span>
+              <span>Gesamt (${r.target.toLocaleString("de-DE")}): ${r.mastered.toLocaleString("de-DE")}/${r.target.toLocaleString("de-DE")}</span>
               <strong>${fmtPct(r.pctMasteredOfTarget)}</strong>
             </div>
             <div class="progress-track sm"><div class="progress-fill info" style="width:${Math.min(100, r.pctMasteredOfTarget)}%"></div></div>
             <div class="row-gap mt-8">
               <button class="btn btn-xs btn-primary" data-action="pull-level" data-level="${r.level}" data-count="${pullVal}" ${r.openInCatalog === 0 ? "disabled" : ""}>
-                ＋ ${pullVal === "all" ? "Alle" : pullVal} ziehen
+                ＋ ${pullVal === "all" ? `Alle (${r.openInCatalog.toLocaleString("de-DE")})` : `${Number(pullVal).toLocaleString("de-DE")} ziehen`}
               </button>
               <button class="btn btn-xs btn-soft" data-action="pull-level" data-level="${r.level}" data-count="all" ${r.openInCatalog === 0 ? "disabled" : ""}>
-                ＋ Alle (${r.openInCatalog})
+                ＋ Komplette Stufe (${r.openInCatalog.toLocaleString("de-DE")})
               </button>
               ${state.ai?.apiKey ? `<button class="btn btn-xs btn-ghost" data-action="ai-generate-pool" data-level="${r.level}" ${ui.aiGeneratingLevel ? "disabled" : ""}>${ui.aiGeneratingLevel === r.level ? "⏳ …" : "✨ +50 KI"}</button>` : ""}
             </div>
@@ -1211,12 +1229,15 @@ export function renderImportModal(ctx) {
 
 export function renderCatalogModal(ctx) {
   const { state, ui } = ctx;
-  const selPath = ui.catalogSelectedPath || "cefrj";
-  const pathInfo = CATALOG_PATHS[selPath] || CATALOG_PATHS.cefrj;
+  const selPath = ui.catalogSelectedPath || "kelly";
+  const pathInfo = CATALOG_PATHS[selPath] || CATALOG_PATHS.kelly;
+  const sources = ONLINE_CATALOG_SOURCES[selPath] || [];
   const preview = ui.catalogPreview || null;
   const dictCount = ui.catalogDictMap ? ui.catalogDictMap.size : 0;
   const bands = ui.ngslBands || DEFAULT_NGSL_BANDS;
   const carryOver = ui.catalogCarryOver !== false;
+  const loadingMsg = ui.catalogLoadingMsg || "";
+  const errorMsg = ui.catalogErrorMsg || "";
   const missingDeCount = (state.catalogWords || []).filter((w) => !w.de || w.de === "(noch ohne DE-Übersetzung)").length;
 
   return `
@@ -1231,23 +1252,26 @@ export function renderCatalogModal(ctx) {
           <span class="small muted">Aktuell aktiv:</span>
           <strong>${esc(state.activeCatalogName || "FluencyLoop Starter (600 Wörter)")}</strong>
         </div>
-        ${state.catalogReplaceBase ? `<button class="btn btn-xs btn-ghost" data-action="reset-starter-catalog">↩️ Zurück zu Starter (600)</button>` : `<span class="badge badge-success">Standard aktiv</span>`}
+        ${state.catalogReplaceBase ? `<button class="btn btn-xs btn-ghost" data-action="reset-starter-catalog">↩️ Zurück zu Starter (600)</button>` : `<span class="badge badge-success">Standard (100/Stufe)</span>`}
       </div>
       ${state.catalogReplaceBase && missingDeCount > 0 ? `
         <div class="row-between mt-8 small">
-          <span style="color:var(--warn);">⚠️ ${missingDeCount.toLocaleString("de-DE")} Wörter im aktiven Katalog haben noch keine DE-Übersetzung.</span>
-          <label class="btn btn-xs btn-soft" style="cursor:pointer;">
-            📖 EN–DE-Wörterbuch nachladen
-            <input id="enrich-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" style="display:none;" />
-          </label>
+          <span style="color:var(--warn);">⚠️ ${missingDeCount.toLocaleString("de-DE")} Wörter noch ohne DE-Übersetzung.</span>
+          <div class="row-gap">
+            <button class="btn btn-xs btn-primary" data-action="enrich-online-dict" ${loadingMsg ? "disabled" : ""}>🌐 Online EN–DE nachladen</button>
+            <label class="btn btn-xs btn-soft" style="cursor:pointer;">
+              📖 Datei laden
+              <input id="enrich-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" style="display:none;" />
+            </label>
+          </div>
         </div>
       ` : ""}
     </div>
 
-    <div class="small muted mb-8">Wähle <strong>einen</strong> der drei offenen Wortschatz-Pfade. Beim Aktivieren werden deine Zielgrößen (A1–C2) automatisch exakt an die Wortzahlen des geladenen Datensatzes angepasst – dein alter Stand wird vorher automatisch im Backup-Slot gesichert:</div>
+    <div class="small muted mb-8">Wähle <strong>einen</strong> der drei offenen Vollkataloge (5.000 bis 9.500 Wörter). Per <strong>1-Klick Online-Download</strong> lädt FluencyLoop Katalog + EN–DE-Wörterbuch direkt im Browser und setzt alle Stufen-Zielgrößen automatisch auf die echten Wortzahlen:</div>
 
     <div class="grid-3 mb-8">
-      ${["cefrj", "kelly", "ngsl"].map((pid) => {
+      ${["kelly", "cefrj", "ngsl"].map((pid) => {
         const p = CATALOG_PATHS[pid];
         const active = selPath === pid;
         return `
@@ -1262,49 +1286,70 @@ export function renderCatalogModal(ctx) {
       }).join("")}
     </div>
 
-    <div class="card-soft">
-      <strong>1. Katalog-Datei(en) für „${esc(pathInfo.shortName)}“ laden</strong>
-      <div class="small muted mt-8">${esc(pathInfo.expectedHint)}</div>
-      <div class="mt-8">
-        <input id="catalog-main-files" type="file" multiple accept=".csv,.tsv,.txt,.json" class="input" />
+    <div class="card-soft" style="border-color:var(--primary);">
+      <div class="row-between">
+        <strong>⚡ Option A: 1-Klick Online-Download (${esc(pathInfo.shortName)})</strong>
+        <span class="badge badge-success">Inkl. EN–DE-Wörterbuch</span>
       </div>
-
-      <div class="mt-12">
-        <strong>2. Optional: EN–DE-Wörterbuch für automatische Übersetzungen</strong>
-        <div class="small muted">Unterstützt <strong>FreeDict (<code>eng-deu.tei</code>)</strong>, Wiktionary/Kaikki (<code>.jsonl/.json</code>), dict.cc (<code>.txt/.tsv</code>) oder jede <code>en;de</code>-CSV. Wörter, die schon im 600er-Starter stecken, werden automatisch inkl. Beispielsatz angereichert.</div>
-        <div class="row-gap mt-8">
-          <input id="catalog-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" class="input" style="flex:1;" />
-          ${dictCount > 0 ? `<span class="badge badge-success">✓ ${dictCount.toLocaleString("de-DE")} Wörterbuch-Einträge geladen</span>` : ""}
-        </div>
+      <div class="small muted mt-8">Lädt die Open-Source-Wortliste direkt von GitHub/CDN inkl. automatischer deutscher Übersetzungen in den Browser – keine manuelle Dateisuche nötig.</div>
+      ${loadingMsg ? `<div class="small mt-8" style="color:var(--primary);font-weight:700;">⏳ ${esc(loadingMsg)}</div>` : ""}
+      ${errorMsg ? `<div class="small mt-8" style="color:var(--danger);">⚠️ ${esc(errorMsg)}</div>` : ""}
+      <div class="row-gap mt-8">
+        <button class="btn btn-primary" data-action="load-online-catalog" data-path="${selPath}" ${loadingMsg ? "disabled" : ""}>
+          ${loadingMsg ? "⏳ Lädt…" : `🌐 ${esc(pathInfo.shortName)} jetzt online laden`}
+        </button>
       </div>
-
-      ${selPath === "ngsl" ? `
-        <div class="mt-12">
-          <strong>Frequenz-Mapping für NGSL → CEFR (häufig = A1, selten = C2)</strong>
-          <div class="small muted">Kernliste (NGSL) wird nach Häufigkeitsrang gemappt; hochgeladene NAWL/BSL-Listen automatisch auf B2 (45 %), C1 (35 %) &amp; C2 (20 %):</div>
-          <div class="grid-3 mt-8">
-            <div><label class="small muted">A1 bis Rang</label><input id="ngsl-a1" class="input input-sm" style="width:100%;" type="number" value="${bands.a1Max}" /></div>
-            <div><label class="small muted">A2 bis Rang</label><input id="ngsl-a2" class="input input-sm" style="width:100%;" type="number" value="${bands.a2Max}" /></div>
-            <div><label class="small muted">B1 bis Rang</label><input id="ngsl-b1" class="input input-sm" style="width:100%;" type="number" value="${bands.b1Max}" /></div>
-            <div><label class="small muted">B2 bis Rang</label><input id="ngsl-b2" class="input input-sm" style="width:100%;" type="number" value="${bands.b2Max}" /></div>
-            <div><label class="small muted">C1 bis Rang (darüber C2)</label><input id="ngsl-c1" class="input input-sm" style="width:100%;" type="number" value="${bands.c1Max}" /></div>
-            <div style="display:flex;align-items:flex-end;"><button class="btn btn-xs btn-soft btn-block" data-action="reparse-catalog-preview">🔄 Neu berechnen</button></div>
-          </div>
-        </div>
-      ` : ""}
     </div>
 
+    <details class="card-soft mt-12">
+      <summary style="cursor:pointer;font-weight:700;font-size:13.5px;">📂 Option B: Eigene Datei(en) manuell hochladen (CSV / TSV / JSON / FreeDict)</summary>
+      <div class="mt-8">
+        <div class="small muted">${esc(pathInfo.expectedHint)}</div>
+        ${sources.length ? `
+          <div class="small muted mt-8">Direkt-Links (falls Offline-Download gewünscht):
+            ${sources.map((s) => `<a href="${esc(s.urls[0])}" target="_blank" rel="noopener" style="color:var(--primary);margin-right:8px;">${esc(s.name)}</a>`).join("")}
+          </div>
+        ` : ""}
+        <div class="mt-8">
+          <label class="small muted">Katalog-Datei(en):</label>
+          <input id="catalog-main-files" type="file" multiple accept=".csv,.tsv,.txt,.json" class="input mt-8" />
+        </div>
+        <div class="mt-12">
+          <label class="small muted">Optionales EN–DE-Wörterbuch (FreeDict <code>.tei</code>, Wiktionary <code>.jsonl</code>, dict.cc, <code>en;de</code>-CSV):</label>
+          <div class="row-gap mt-8">
+            <input id="catalog-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" class="input" style="flex:1;" />
+            ${dictCount > 0 ? `<span class="badge badge-success">✓ ${dictCount.toLocaleString("de-DE")} Einträge</span>` : ""}
+          </div>
+        </div>
+      </div>
+    </details>
+
+    ${selPath === "ngsl" ? `
+      <div class="card-soft mt-12">
+        <strong>Frequenz-Mapping für NGSL → CEFR (häufigste = A1, seltenste = C2)</strong>
+        <div class="small muted">Kernliste (NGSL) wird nach Häufigkeitsrang gemappt; NAWL/BSL automatisch auf B2 (45 %), C1 (35 %) &amp; C2 (20 %):</div>
+        <div class="grid-3 mt-8">
+          <div><label class="small muted">A1 bis Rang</label><input id="ngsl-a1" class="input input-sm" style="width:100%;" type="number" value="${bands.a1Max}" /></div>
+          <div><label class="small muted">A2 bis Rang</label><input id="ngsl-a2" class="input input-sm" style="width:100%;" type="number" value="${bands.a2Max}" /></div>
+          <div><label class="small muted">B1 bis Rang</label><input id="ngsl-b1" class="input input-sm" style="width:100%;" type="number" value="${bands.b1Max}" /></div>
+          <div><label class="small muted">B2 bis Rang</label><input id="ngsl-b2" class="input input-sm" style="width:100%;" type="number" value="${bands.b2Max}" /></div>
+          <div><label class="small muted">C1 bis Rang (darüber C2)</label><input id="ngsl-c1" class="input input-sm" style="width:100%;" type="number" value="${bands.c1Max}" /></div>
+          <div style="display:flex;align-items:flex-end;"><button class="btn btn-xs btn-soft btn-block" data-action="reparse-catalog-preview">🔄 Neu berechnen</button></div>
+        </div>
+      </div>
+    ` : ""}
+
     ${preview ? `
-      <div class="card-soft mt-12" style="border-color:var(--success);">
+      <div class="card-soft mt-12" style="border-color:var(--success);background:var(--success-soft);">
         <div class="row-between">
           <strong>✅ Vorschau bereit: ${preview.stats.total.toLocaleString("de-DE")} eindeutige Wörter</strong>
           <span class="badge badge-success">DE übersetzt: ${preview.stats.translatedCount.toLocaleString("de-DE")} (${Math.round((preview.stats.translatedCount / Math.max(1, preview.stats.total)) * 100)} %)</span>
         </div>
         <div class="grid-3 mt-8 small">
-          ${LEVELS.map((l) => `<div class="card-soft" style="padding:7px 9px;"><strong>${l}:</strong> ${(preview.stats.perLevel[l] || 0).toLocaleString("de-DE")} Wörter</div>`).join("")}
+          ${LEVELS.map((l) => `<div class="card-soft" style="padding:7px 9px;background:var(--surface);"><strong>${l}:</strong> ${(preview.stats.perLevel[l] || 0).toLocaleString("de-DE")} Wörter</div>`).join("")}
         </div>
         ${preview.stats.untranslatedCount > 0 ? `
-          <div class="small muted mt-8">ℹ️ ${preview.stats.untranslatedCount.toLocaleString("de-DE")} Wörter noch ohne DE-Übersetzung – du kannst oben eine FreeDict/Wiktionary-Datei dazulegen (oder sie später jederzeit nachladen).</div>
+          <div class="small muted mt-8">ℹ️ ${preview.stats.untranslatedCount.toLocaleString("de-DE")} sehr seltene Wörter ohne Treffer im Basis-Wörterbuch – du kannst später jederzeit eine FreeDict-Datei nachladen.</div>
         ` : ""}
         <label class="row-gap mt-12 small" style="cursor:pointer;">
           <input type="checkbox" id="catalog-carry-over" ${carryOver ? "checked" : ""} />
@@ -1312,7 +1357,7 @@ export function renderCatalogModal(ctx) {
         </label>
         <div class="small muted mt-8">🛡️ Vor dem Umschalten wird automatisch ein Backup-Slot deines aktuellen Stands angelegt.</div>
         <div class="row-gap mt-12">
-          <button class="btn btn-primary" data-action="activate-catalog-path">✓ Pfad „${esc(pathInfo.shortName)}“ aktivieren &amp; Zielgrößen setzen</button>
+          <button class="btn btn-primary" data-action="activate-catalog-path">✓ Pfad „${esc(pathInfo.shortName)}“ jetzt aktivieren &amp; Zielgrößen setzen</button>
         </div>
       </div>
     ` : ""}

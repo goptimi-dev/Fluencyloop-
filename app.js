@@ -1,26 +1,26 @@
-import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=3";
+import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=4";
 import {
   loadContainer, loadContainerAsync, saveContainer, saveStateToSlot, loadSlotAsActive,
   createCustomSlot, deleteOrClearSlot, renameSlot, migrateLegacyState,
   scanLegacyLocalStorage, DEFAULT_EVP_TARGETS
-} from "./storage.js?v=3";
-import { speakText, startRecognition } from "./speech.js?v=3";
+} from "./storage.js?v=4";
+import { speakText, startRecognition } from "./speech.js?v=4";
 import {
   getAllCatalogWords, addWordToActive, archiveWord, unarchiveWord,
   pullWordsFromPool
-} from "./srs.js?v=3";
-import { evaluateProfile, updateStreak } from "./scoring.js?v=3";
+} from "./srs.js?v=4";
+import { evaluateProfile, updateStreak } from "./scoring.js?v=4";
 import {
   buildAdaptiveSession, buildVocabModeSession, buildGrammarSession,
   evaluateTaskAnswer
-} from "./session.js?v=3";
-import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=3";
-import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=3";
-import { DEFAULT_NGSL_BANDS, parseDictionaryText, parseCatalogFiles, activateCatalogPath, enrichActiveCatalogWithDict, resetToStarterCatalog } from "./catalog.js?v=3";
+} from "./session.js?v=4";
+import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=4";
+import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=4";
+import { DEFAULT_NGSL_BANDS, fetchOnlineCatalogBundle, fetchOnlineDictionary, parseDictionaryText, parseCatalogFiles, activateCatalogPath, enrichActiveCatalogWithDict, resetToStarterCatalog } from "./catalog.js?v=4";
 import {
   renderDashboard, renderLearnView, renderVocabView, renderGrammarView,
   renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal, renderCatalogModal
-} from "./views.js?v=3";
+} from "./views.js?v=4";
 
 const app = {
   baseVocab: [],
@@ -52,7 +52,9 @@ const app = {
     importPreview: [],
     importOnlyMissing: false,
     aiGeneratingLevel: null,
-    catalogSelectedPath: "cefrj",
+    catalogSelectedPath: "kelly",
+    catalogLoadingMsg: "",
+    catalogErrorMsg: "",
     catalogRawFiles: [],
     catalogDictMap: null,
     catalogPreview: null,
@@ -495,7 +497,7 @@ async function handleAction(action, el) {
     case "set-pull-count": {
       const c = el.dataset.count;
       app.ui.pullCount = c === "all" ? "all" : Number(c);
-      if (c !== "all") app.state.pullCount = Number(c);
+      app.state.pullCount = app.ui.pullCount;
       persist();
       render();
       break;
@@ -510,14 +512,14 @@ async function handleAction(action, el) {
       const pulled = pullWordsFromPool(app.baseVocab, app.state, lvl, count);
       persist();
       render();
-      showToast(`${pulled.length} Wörter aus Stufe ${lvl} ins Training geladen.`);
+      showToast(`${pulled.length.toLocaleString("de-DE")} Wörter aus Stufe ${lvl} ins Training geladen.`);
       break;
     }
     case "pull-all-levels": {
       const pulled = pullWordsFromPool(app.baseVocab, app.state, "ALL", "all");
       persist();
       render();
-      showToast(`${pulled.length} offene Wörter über alle Stufen geladen.`);
+      showToast(`${pulled.length.toLocaleString("de-DE")} offene Wörter über alle Stufen geladen.`);
       break;
     }
     case "vocab-load-more": {
@@ -901,10 +903,80 @@ async function handleAction(action, el) {
       renderModal();
       break;
     case "select-catalog-path":
-      app.ui.catalogSelectedPath = el.dataset.path || "cefrj";
+      app.ui.catalogSelectedPath = el.dataset.path || "kelly";
+      app.ui.catalogErrorMsg = "";
       if (app.ui.catalogRawFiles.length > 0) rebuildCatalogPreview();
       renderModal();
       break;
+    case "quick-load-online-catalog":
+    case "load-online-catalog": {
+      const pid = el.dataset.path || app.ui.catalogSelectedPath || "kelly";
+      const autoActivate = action === "quick-load-online-catalog";
+      app.ui.catalogSelectedPath = pid;
+      app.ui.catalogErrorMsg = "";
+      app.ui.catalogLoadingMsg = "Verbinde mit Open-Source-Datenbank…";
+      render();
+      try {
+        const bundle = await fetchOnlineCatalogBundle(pid, true, (msg) => {
+          app.ui.catalogLoadingMsg = msg;
+          render();
+        });
+        app.ui.catalogRawFiles = bundle.files;
+        if (bundle.dictMap && bundle.dictMap.size > 0) app.ui.catalogDictMap = bundle.dictMap;
+        app.ui.catalogLoadingMsg = "Verarbeite Wortliste & ordne Übersetzungen zu…";
+        render();
+        rebuildCatalogPreview();
+        app.ui.catalogLoadingMsg = "";
+        if (!app.ui.catalogPreview || !app.ui.catalogPreview.words.length) {
+          throw new Error("Die geladene Datei enthielt keine verwertbaren Wörter.");
+        }
+        if (autoActivate) {
+          const res = activateCatalogPath({
+            container: app.container,
+            state: app.state,
+            baseVocab: app.baseVocab,
+            parsedCatalog: app.ui.catalogPreview,
+            carryOverProgress: true
+          });
+          app.ui.catalogPreview = null;
+          app.ui.catalogRawFiles = [];
+          app.modal = null;
+          persist();
+          render();
+          showToast(`🌐 ${res.total.toLocaleString("de-DE")} Wörter aktiv! Du kannst jetzt pro Stufe alle offenen Wörter ziehen.`);
+        } else {
+          app.modal = "catalog";
+          render();
+          showToast(`✅ ${app.ui.catalogPreview.stats.total.toLocaleString("de-DE")} Wörter geladen – prüfe die Vorschau & klicke auf Aktivieren!`);
+        }
+      } catch (err) {
+        app.ui.catalogLoadingMsg = "";
+        app.ui.catalogErrorMsg = "Online-Abruf fehlgeschlagen (" + (err?.message || String(err)) + "). Prüfe deine Internetverbindung oder lade die Datei unten unter Option B manuell hoch.";
+        if (autoActivate) app.modal = "catalog";
+        render();
+        showToast("⚠️ Online-Download fehlgeschlagen – Details im Fenster.");
+      }
+      break;
+    }
+    case "enrich-online-dict": {
+      app.ui.catalogErrorMsg = "";
+      app.ui.catalogLoadingMsg = "Lade EN–DE-Wörterbuch von GitHub/CDN…";
+      renderModal();
+      try {
+        const map = await fetchOnlineDictionary();
+        app.ui.catalogLoadingMsg = "";
+        if (!map || map.size === 0) throw new Error("Wörterbuch konnte nicht geladen werden.");
+        const updated = enrichActiveCatalogWithDict(app.state, map);
+        persist();
+        render();
+        showToast(`📖 ${updated.toLocaleString("de-DE")} Wörter mit deutschen Übersetzungen ergänzt!`);
+      } catch (err) {
+        app.ui.catalogLoadingMsg = "";
+        app.ui.catalogErrorMsg = "Wörterbuch-Abruf fehlgeschlagen: " + (err?.message || String(err));
+        renderModal();
+      }
+      break;
+    }
     case "reparse-catalog-preview": {
       const a1 = Number(document.getElementById("ngsl-a1")?.value) || DEFAULT_NGSL_BANDS.a1Max;
       const a2 = Number(document.getElementById("ngsl-a2")?.value) || DEFAULT_NGSL_BANDS.a2Max;
@@ -1027,9 +1099,9 @@ function bindEvents() {
 async function boot() {
   const [loadedContainer, vocabRes, grammarRes, scenRes] = await Promise.all([
     loadContainerAsync(),
-    fetch("./vocab.json?v=3"),
-    fetch("./grammar.json?v=3"),
-    fetch("./scenarios.json?v=3")
+    fetch("./vocab.json?v=4"),
+    fetch("./grammar.json?v=4"),
+    fetch("./scenarios.json?v=4")
   ]);
   app.container = loadedContainer;
   app.state = app.container.slots[app.container.activeSlotId].state;

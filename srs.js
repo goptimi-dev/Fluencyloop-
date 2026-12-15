@@ -1,4 +1,4 @@
-import { DAY_MS, LEVELS } from "./utils.js?v=3";
+import { DAY_MS, LEVELS } from "./utils.js?v=4";
 
 // Strict 5-stage long-term intervals: 4h -> 1d -> 3d -> 7d -> 21d (Stage 5 = Mastered)
 export const SRS_INTERVALS_MS = [

@@ -1,5 +1,5 @@
-import { normalizeText, clamp } from "./utils.js?v=3";
-import { updateStreak } from "./scoring.js?v=3";
+import { normalizeText, clamp } from "./utils.js?v=4";
+import { updateStreak } from "./scoring.js?v=4";
 
 export function startDialogState(scenario, state) {
   return {

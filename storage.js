@@ -1,4 +1,4 @@
-import { LEVELS, uid, fmtTime } from "./utils.js?v=3";
+import { LEVELS, uid, fmtTime } from "./utils.js?v=4";
 
 const STORE_KEY = "fluencyloop_modular_v1";
 const IDB_NAME = "FluencyLoopStoreV2";
@@ -191,7 +191,8 @@ function buildPackedPayload(container) {
     }
     let catalogKey = null;
     if (slot.state.catalogReplaceBase && Array.isArray(slot.state.catalogWords) && slot.state.catalogWords.length > 0) {
-      catalogKey = `${slot.state.activeCatalogPath || "ext"}_${slot.state.catalogWords.length}`;
+      const trCnt = slot.state.catalogWords.filter((w) => w && w.de && w.de !== "(noch ohne DE-Übersetzung)").length;
+      catalogKey = `${slot.state.activeCatalogPath || "ext"}_${slot.state.catalogWords.length}_${trCnt}`;
       if (!sharedCatalogs[catalogKey]) {
         sharedCatalogs[catalogKey] = slot.state.catalogWords.map(packWordEntry);
       }
@@ -326,7 +327,7 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
   if (raw.evpTargets && typeof raw.evpTargets === "object") {
     for (const lvl of LEVELS) {
       const n = Number(raw.evpTargets[lvl]);
-      if (n >= 50) base.evpTargets[lvl] = n;
+      if (n >= 1) base.evpTargets[lvl] = n;
     }
   }
 
@@ -402,7 +403,7 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
 
 export function createDefaultContainer() {
   return {
-    version: 2,
+    version: 3,
     savedAt: Date.now(),
     activeSlotId: "slot_1",
     sharedCustomWords: [],
@@ -450,14 +451,16 @@ export function loadContainer() {
 // Async load that checks IndexedDB (500ms timeout) and picks whichever store is newer/complete
 export async function loadContainerAsync() {
   const lsContainer = loadContainer();
-  const idbRaw = await idbGet(500);
+  const idbRaw = await idbGet(1500);
   if (idbRaw) {
     const idbContainer = hydrateContainer(idbRaw);
     if (idbContainer) {
       const lsTs = Number(lsContainer.savedAt) || Number(lsContainer.slots[lsContainer.activeSlotId]?.updatedAt) || 0;
       const idbTs = Number(idbContainer.savedAt) || Number(idbContainer.slots[idbContainer.activeSlotId]?.updatedAt) || 0;
-      const lsWords = Object.keys(lsContainer.slots[lsContainer.activeSlotId]?.state?.vocabProgress || {}).length + (lsContainer.slots[lsContainer.activeSlotId]?.state?.customWords?.length || 0);
-      const idbWords = Object.keys(idbContainer.slots[idbContainer.activeSlotId]?.state?.vocabProgress || {}).length + (idbContainer.slots[idbContainer.activeSlotId]?.state?.customWords?.length || 0);
+      const lsSt = lsContainer.slots[lsContainer.activeSlotId]?.state;
+      const lsWords = Object.keys(lsSt?.vocabProgress || {}).length + (lsSt?.customWords?.length || 0) + (lsSt?.catalogWords?.length || 0);
+      const idbSt = idbContainer.slots[idbContainer.activeSlotId]?.state;
+      const idbWords = Object.keys(idbSt?.vocabProgress || {}).length + (idbSt?.customWords?.length || 0) + (idbSt?.catalogWords?.length || 0);
       if (idbTs >= lsTs || idbWords > lsWords) {
         lastStorageBackend = "IndexedDB";
         return idbContainer;
