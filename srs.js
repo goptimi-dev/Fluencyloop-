@@ -1,4 +1,4 @@
-import { DAY_MS, LEVELS } from "./utils.js?v=2";
+import { DAY_MS, LEVELS } from "./utils.js?v=3";
 
 // Strict 5-stage long-term intervals: 4h -> 1d -> 3d -> 7d -> 21d (Stage 5 = Mastered)
 export const SRS_INTERVALS_MS = [
@@ -13,7 +13,10 @@ export const SRS_LABELS = ["Neu (0/5)", "4 Std. (1/5)", "1 Tag (2/5)", "3 Tage (
 
 export function getAllCatalogWords(baseVocab, state) {
   const map = new Map();
-  for (const w of baseVocab) map.set(w.id, w);
+  const baseList = (state.catalogReplaceBase && Array.isArray(state.catalogWords) && state.catalogWords.length > 0)
+    ? state.catalogWords
+    : baseVocab;
+  for (const w of baseList) map.set(w.id, w);
   for (const w of (state.customWords || [])) map.set(w.id, w);
   return Array.from(map.values());
 }

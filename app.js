@@ -1,25 +1,26 @@
-import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=2";
+import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=3";
 import {
   loadContainer, loadContainerAsync, saveContainer, saveStateToSlot, loadSlotAsActive,
   createCustomSlot, deleteOrClearSlot, renameSlot, migrateLegacyState,
   scanLegacyLocalStorage, DEFAULT_EVP_TARGETS
-} from "./storage.js?v=2";
-import { speakText, startRecognition } from "./speech.js?v=2";
+} from "./storage.js?v=3";
+import { speakText, startRecognition } from "./speech.js?v=3";
 import {
   getAllCatalogWords, addWordToActive, archiveWord, unarchiveWord,
   pullWordsFromPool
-} from "./srs.js?v=2";
-import { evaluateProfile, updateStreak } from "./scoring.js?v=2";
+} from "./srs.js?v=3";
+import { evaluateProfile, updateStreak } from "./scoring.js?v=3";
 import {
   buildAdaptiveSession, buildVocabModeSession, buildGrammarSession,
   evaluateTaskAnswer
-} from "./session.js?v=2";
-import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=2";
-import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=2";
+} from "./session.js?v=3";
+import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=3";
+import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=3";
+import { DEFAULT_NGSL_BANDS, parseDictionaryText, parseCatalogFiles, activateCatalogPath, enrichActiveCatalogWithDict, resetToStarterCatalog } from "./catalog.js?v=3";
 import {
   renderDashboard, renderLearnView, renderVocabView, renderGrammarView,
-  renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal
-} from "./views.js?v=2";
+  renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal, renderCatalogModal
+} from "./views.js?v=3";
 
 const app = {
   baseVocab: [],
@@ -50,7 +51,13 @@ const app = {
     importAutoActivate: false,
     importPreview: [],
     importOnlyMissing: false,
-    aiGeneratingLevel: null
+    aiGeneratingLevel: null,
+    catalogSelectedPath: "cefrj",
+    catalogRawFiles: [],
+    catalogDictMap: null,
+    catalogPreview: null,
+    catalogCarryOver: true,
+    ngslBands: { ...DEFAULT_NGSL_BANDS }
   }
 };
 
@@ -242,6 +249,9 @@ function renderModal() {
   } else if (app.modal === "import") {
     content.innerHTML = renderImportModal({ ui: app.ui });
     wireDropzone();
+  } else if (app.modal === "catalog") {
+    content.innerHTML = renderCatalogModal({ state: app.state, ui: app.ui });
+    wireCatalogFileInputs();
   }
 }
 
@@ -269,6 +279,69 @@ function wireDropzone() {
       e.preventDefault();
       dz.classList.remove("dragover");
       readFile(e.dataTransfer?.files?.[0]);
+    };
+  }
+}
+
+
+function rebuildCatalogPreview() {
+  if (!app.ui.catalogRawFiles || app.ui.catalogRawFiles.length === 0) {
+    app.ui.catalogPreview = null;
+    return;
+  }
+  app.ui.catalogPreview = parseCatalogFiles({
+    pathId: app.ui.catalogSelectedPath,
+    files: app.ui.catalogRawFiles,
+    dictMap: app.ui.catalogDictMap,
+    baseVocab: app.baseVocab,
+    ngslBands: app.ui.ngslBands
+  });
+}
+
+function wireCatalogFileInputs() {
+  const mainIn = document.getElementById("catalog-main-files");
+  if (mainIn) {
+    mainIn.onchange = async () => {
+      const files = Array.from(mainIn.files || []);
+      if (!files.length) return;
+      showToast(`Lese ${files.length} Datei(en) ein…`);
+      const loaded = [];
+      for (const f of files) {
+        loaded.push({ name: f.name, text: await f.text() });
+      }
+      app.ui.catalogRawFiles = loaded;
+      rebuildCatalogPreview();
+      renderModal();
+      if (app.ui.catalogPreview) {
+        showToast(`${app.ui.catalogPreview.stats.total.toLocaleString("de-DE")} Wörter erkannt!`);
+      }
+    };
+  }
+  const dictIn = document.getElementById("catalog-dict-file");
+  if (dictIn) {
+    dictIn.onchange = async () => {
+      const file = dictIn.files?.[0];
+      if (!file) return;
+      showToast("Lese EN–DE-Wörterbuch ein…");
+      const text = await file.text();
+      app.ui.catalogDictMap = parseDictionaryText(text);
+      rebuildCatalogPreview();
+      renderModal();
+      showToast(`Wörterbuch geladen: ${app.ui.catalogDictMap.size.toLocaleString("de-DE")} Übersetzungen.`);
+    };
+  }
+  const enrichIn = document.getElementById("enrich-dict-file");
+  if (enrichIn) {
+    enrichIn.onchange = async () => {
+      const file = enrichIn.files?.[0];
+      if (!file) return;
+      showToast("Wende EN–DE-Wörterbuch auf aktiven Katalog an…");
+      const text = await file.text();
+      const map = parseDictionaryText(text);
+      const count = enrichActiveCatalogWithDict(app.state, map);
+      persist();
+      render();
+      showToast(`📖 ${count.toLocaleString("de-DE")} Wörter mit deutschen Übersetzungen ergänzt!`);
     };
   }
 }
@@ -821,6 +894,58 @@ async function handleAction(action, el) {
         launchSession(buildVocabModeSession(app.baseVocab, app.state, "filtered", app.lastImportedWords, app.state.sessionMinutes));
       }
       break;
+
+    // Catalog Path Assistant
+    case "open-catalog":
+      app.modal = "catalog";
+      renderModal();
+      break;
+    case "select-catalog-path":
+      app.ui.catalogSelectedPath = el.dataset.path || "cefrj";
+      if (app.ui.catalogRawFiles.length > 0) rebuildCatalogPreview();
+      renderModal();
+      break;
+    case "reparse-catalog-preview": {
+      const a1 = Number(document.getElementById("ngsl-a1")?.value) || DEFAULT_NGSL_BANDS.a1Max;
+      const a2 = Number(document.getElementById("ngsl-a2")?.value) || DEFAULT_NGSL_BANDS.a2Max;
+      const b1 = Number(document.getElementById("ngsl-b1")?.value) || DEFAULT_NGSL_BANDS.b1Max;
+      const b2 = Number(document.getElementById("ngsl-b2")?.value) || DEFAULT_NGSL_BANDS.b2Max;
+      const c1 = Number(document.getElementById("ngsl-c1")?.value) || DEFAULT_NGSL_BANDS.c1Max;
+      app.ui.ngslBands = { a1Max: a1, a2Max: a2, b1Max: b1, b2Max: b2, c1Max: c1 };
+      rebuildCatalogPreview();
+      renderModal();
+      showToast("Frequenzbänder neu berechnet.");
+      break;
+    }
+    case "activate-catalog-path": {
+      if (!app.ui.catalogPreview || !app.ui.catalogPreview.words.length) {
+        showToast("Bitte zuerst mindestens eine Katalog-Datei auswählen.");
+        return;
+      }
+      const res = activateCatalogPath({
+        container: app.container,
+        state: app.state,
+        baseVocab: app.baseVocab,
+        parsedCatalog: app.ui.catalogPreview,
+        carryOverProgress: app.ui.catalogCarryOver
+      });
+      app.ui.catalogPreview = null;
+      app.ui.catalogRawFiles = [];
+      app.modal = null;
+      persist();
+      render();
+      showToast(`🧭 Pfad aktiviert: ${res.total.toLocaleString("de-DE")} Wörter (${res.carriedCount} Lernstände übernommen, Auto-Backup erstellt).`);
+      break;
+    }
+    case "reset-starter-catalog": {
+      if (!window.confirm("Zurück zum eingebauten 600-Wörter-Starter-Katalog wechseln? (Dein aktueller Stand wird automatisch als Backup-Slot gesichert.)")) return;
+      resetToStarterCatalog(app.container, app.state, app.baseVocab);
+      app.modal = null;
+      persist();
+      render();
+      showToast("↩️ Starter-Katalog (600 Wörter) wieder aktiv.");
+      break;
+    }
   }
 }
 
@@ -870,6 +995,7 @@ function bindEvents() {
       renderModal();
     }
     else if (t.id === "bulk-auto-activate") { app.ui.importAutoActivate = t.checked; }
+    else if (t.id === "catalog-carry-over") { app.ui.catalogCarryOver = t.checked; }
     else if (t.classList.contains("imp-row-check")) {
       const row = app.ui.importPreview.find((r) => r.tempId === t.dataset.tempId);
       if (row) { row.selected = t.checked; renderModal(); }
@@ -901,9 +1027,9 @@ function bindEvents() {
 async function boot() {
   const [loadedContainer, vocabRes, grammarRes, scenRes] = await Promise.all([
     loadContainerAsync(),
-    fetch("./vocab.json?v=2"),
-    fetch("./grammar.json?v=2"),
-    fetch("./scenarios.json?v=2")
+    fetch("./vocab.json?v=3"),
+    fetch("./grammar.json?v=3"),
+    fetch("./scenarios.json?v=3")
   ]);
   app.container = loadedContainer;
   app.state = app.container.slots[app.container.activeSlotId].state;

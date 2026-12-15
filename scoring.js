@@ -1,5 +1,5 @@
-import { LEVELS, LEVEL_INDEX, DAY_MS, WINDOW_DAYS, clamp } from "./utils.js?v=2";
-import { getLevelVocabBreakdown } from "./srs.js?v=2";
+import { LEVELS, LEVEL_INDEX, DAY_MS, WINDOW_DAYS, clamp } from "./utils.js?v=3";
+import { getLevelVocabBreakdown } from "./srs.js?v=3";
 
 export function isWithin90Days(ts, now = Date.now()) {
   return (now - (Number(ts) || 0)) <= WINDOW_DAYS * DAY_MS;

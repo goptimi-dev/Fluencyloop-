@@ -1,6 +1,6 @@
-import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=2";
-import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=2";
-import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=2";
+import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=3";
+import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=3";
+import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=3";
 
 export const DURATION_TASKS = { 5: 7, 10: 14, 15: 21, 30: 38 };
 
@@ -25,9 +25,11 @@ function makeClozeSentence(word) {
 }
 
 export function createVocabTask(word, allWords, mode = "auto", reason = "") {
-  const chosenMode = mode === "auto"
+  let chosenMode = mode === "auto"
     ? (["vocab_mc", "vocab_listen", "vocab_cloze", "vocab_speak"][Math.floor(Math.random() * 4)])
     : mode;
+  // If word comes from an open corpus without example sentence, skip cloze & prefer MC / listening / speaking
+  if (chosenMode === "vocab_cloze" && !word.ex) chosenMode = "vocab_mc";
 
   if (chosenMode === "translate_de_en") {
     return {

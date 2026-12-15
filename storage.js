@@ -1,4 +1,4 @@
-import { LEVELS, uid, fmtTime } from "./utils.js?v=2";
+import { LEVELS, uid, fmtTime } from "./utils.js?v=3";
 
 const STORE_KEY = "fluencyloop_modular_v1";
 const IDB_NAME = "FluencyLoopStoreV2";
@@ -139,12 +139,46 @@ function unpackVocabProgress(vp) {
   return out;
 }
 
-// Deduplicate customWords across all slots when serializing so 11,500 custom words aren't stored 3x
+function packWordEntry(w) {
+  return [
+    w.id || "",
+    w.level || "B1",
+    w.type === "idiom" ? 1 : 0,
+    w.en || "",
+    w.de || "",
+    w.ex || "",
+    w.exDe || "",
+    w.collocation || "",
+    w.register || "neutral",
+    w.hook || "",
+    w.source || "custom"
+  ];
+}
+
+function unpackWordEntry(x) {
+  if (!Array.isArray(x)) return x;
+  return {
+    id: x[0] || "",
+    level: x[1] || "B1",
+    type: x[2] ? "idiom" : "word",
+    en: x[3] || "",
+    de: x[4] || "",
+    ex: x[5] || "",
+    exDe: x[6] || "",
+    collocation: x[7] || "",
+    register: x[8] || "neutral",
+    hook: x[9] || "",
+    source: x[10] || "custom"
+  };
+}
+
+// Deduplicate customWords and external catalogWords across all slots when serializing
 function buildPackedPayload(container) {
   const sharedMap = new Map();
   for (const w of (container.sharedCustomWords || [])) {
     if (w && w.id) sharedMap.set(w.id, w);
   }
+  const sharedCatalogs = {};
   const packedSlots = {};
   for (const [sid, slot] of Object.entries(container.slots || {})) {
     if (!slot) continue;
@@ -155,33 +189,48 @@ function buildPackedPayload(container) {
     for (const w of (slot.state.customWords || [])) {
       if (w && w.id) sharedMap.set(w.id, w);
     }
-    const { customWords, vocabProgress, ...restState } = slot.state;
+    let catalogKey = null;
+    if (slot.state.catalogReplaceBase && Array.isArray(slot.state.catalogWords) && slot.state.catalogWords.length > 0) {
+      catalogKey = `${slot.state.activeCatalogPath || "ext"}_${slot.state.catalogWords.length}`;
+      if (!sharedCatalogs[catalogKey]) {
+        sharedCatalogs[catalogKey] = slot.state.catalogWords.map(packWordEntry);
+      }
+    }
+    const { customWords, catalogWords, vocabProgress, ...restState } = slot.state;
     packedSlots[sid] = {
       ...slot,
       state: {
         ...restState,
         __packedVp: true,
         vocabProgress: packVocabProgress(vocabProgress),
-        customWordIds: (customWords || []).map((w) => w.id)
+        customWordIds: (customWords || []).map((w) => w.id),
+        catalogKey
       }
     };
   }
   return {
-    version: 2,
+    version: 3,
     savedAt: Date.now(),
     activeSlotId: container.activeSlotId,
-    sharedCustomWords: Array.from(sharedMap.values()),
+    sharedCustomWords: Array.from(sharedMap.values()).map(packWordEntry),
+    sharedCatalogs,
     slots: packedSlots
   };
 }
 
 function hydrateContainer(raw) {
   if (!raw || typeof raw !== "object" || !raw.slots) return null;
-  const sharedWords = Array.isArray(raw.sharedCustomWords) ? raw.sharedCustomWords : [];
+  const sharedWords = Array.isArray(raw.sharedCustomWords) ? raw.sharedCustomWords.map(unpackWordEntry) : [];
   const sharedById = new Map(sharedWords.map((w) => [w.id, w]));
+  const unpackedCatalogs = {};
+  if (raw.sharedCatalogs && typeof raw.sharedCatalogs === "object") {
+    for (const [ck, arr] of Object.entries(raw.sharedCatalogs)) {
+      if (Array.isArray(arr)) unpackedCatalogs[ck] = arr.map(unpackWordEntry);
+    }
+  }
 
   const out = {
-    version: 2,
+    version: 3,
     savedAt: Number(raw.savedAt) || Date.now(),
     activeSlotId: raw.activeSlotId || "slot_1",
     sharedCustomWords: sharedWords,
@@ -203,10 +252,14 @@ function hydrateContainer(raw) {
       if (Array.isArray(st.customWordIds) && st.customWordIds.length > 0) {
         st.customWords = st.customWordIds.map((id) => sharedById.get(id)).filter(Boolean);
       } else {
-        st.customWords = sharedWords.slice();
+        st.customWords = [];
       }
       delete st.customWordIds;
     }
+    if (st.catalogKey && unpackedCatalogs[st.catalogKey]) {
+      st.catalogWords = unpackedCatalogs[st.catalogKey];
+    }
+    delete st.catalogKey;
     out.slots[sid] = { ...slot, state: migrateLegacyState(st, slot.name) };
   }
 
@@ -238,6 +291,10 @@ export function createEmptyProfile(name = "Hauptprofil") {
     pullCount: 100,
     evpTargets: { ...DEFAULT_EVP_TARGETS },
     streak: { count: 0, lastDay: null },
+    activeCatalogPath: "starter",
+    activeCatalogName: "FluencyLoop Starter (600 Wörter)",
+    catalogReplaceBase: false,
+    catalogWords: [],
     vocabProgress: {},
     customWords: [],
     grammarStats: {},
@@ -323,6 +380,10 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     }));
   }
 
+  if (raw.activeCatalogPath) base.activeCatalogPath = String(raw.activeCatalogPath);
+  if (raw.activeCatalogName) base.activeCatalogName = String(raw.activeCatalogName);
+  base.catalogReplaceBase = Boolean(raw.catalogReplaceBase);
+  if (Array.isArray(raw.catalogWords)) base.catalogWords = raw.catalogWords.map(unpackWordEntry);
   if (raw.grammarStats && typeof raw.grammarStats === "object") base.grammarStats = { ...raw.grammarStats };
   if (Array.isArray(raw.answerLog)) base.answerLog = raw.answerLog.slice(-2000);
   if (Array.isArray(raw.placementTests)) base.placementTests = raw.placementTests.slice(-40);
@@ -415,7 +476,7 @@ export function saveContainer(container) {
     slot.updatedAt = now;
   }
   const packed = buildPackedPayload(container);
-  container.sharedCustomWords = packed.sharedCustomWords;
+  container.sharedCustomWords = packed.sharedCustomWords.map(unpackWordEntry);
 
   // 1. Try compact deduplicated LocalStorage first (instant sync)
   let lsOk = false;

@@ -1,8 +1,9 @@
-import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js?v=2";
-import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js?v=2";
-import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js?v=2";
-import { hasSpeechRecognition } from "./speech.js?v=2";
-import { getStorageBackendName } from "./storage.js?v=2";
+import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js?v=3";
+import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js?v=3";
+import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js?v=3";
+import { hasSpeechRecognition } from "./speech.js?v=3";
+import { getStorageBackendName } from "./storage.js?v=3";
+import { CATALOG_PATHS, DEFAULT_NGSL_BANDS } from "./catalog.js?v=3";
 
 function renderSrsDots(prog) {
   if (!prog) return `<span class="badge">Im Pool</span>`;
@@ -564,7 +565,10 @@ export function renderVocabView(ctx) {
     <section class="card">
       <div class="card-title">
         <span>⚡ Schnellstart Wortschatz &amp; Sätze</span>
-        <button class="btn btn-sm btn-primary" data-action="open-import">📥 Eigene Vokabel / Datei importieren</button>
+        <div class="row-gap">
+          <button class="btn btn-sm btn-soft" data-action="open-catalog">🧭 Wortschatz-Pfad: ${esc(state.activeCatalogName || "Starter (600)")}</button>
+          <button class="btn btn-sm btn-primary" data-action="open-import">📥 Eigene Vokabel / Datei</button>
+        </div>
       </div>
       <div class="row-gap">
         <button class="btn btn-sm btn-primary" data-action="start-vocab-mode" data-mode="due" ${vb.total.due === 0 ? "disabled" : ""}>⏰ Fällige (${vb.total.due})</button>
@@ -963,7 +967,19 @@ export function renderSettingsView(ctx) {
     </section>
 
     <section class="card">
-      <div class="card-title"><span>🎯 Referenz-Gesamtwortschatz (Cambridge EVP / CEFR)</span></div>
+      <div class="card-title">
+        <span>🧭 Aktiver Wortschatz-Pfad (Open-Source-Katalog)</span>
+        <span class="badge badge-primary">${esc(state.activeCatalogName || "FluencyLoop Starter (600 Wörter)")}</span>
+      </div>
+      <p class="section-sub">Wechsle sauber zwischen dem eingebauten Starter-Set (600) und den drei offenen Vollkatalogen: <strong>CEFR-J + Octanove</strong>, <strong>Kelly Wordlist</strong> oder <strong>NGSL / NAWL / BSL</strong> (mit automatischem Frequenz-Mapping A1–C2). Dein bisheriger Stand wird vor jedem Wechsel automatisch als Backup-Slot gesichert.</p>
+      <div class="row-gap">
+        <button class="btn btn-sm btn-primary" data-action="open-catalog">🧭 Wortschatz-Pfad wählen / laden</button>
+        ${state.catalogReplaceBase ? `<button class="btn btn-sm btn-ghost" data-action="reset-starter-catalog">↩️ Zurück zum Starter-Katalog (600)</button>` : ""}
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-title"><span>🎯 Referenz-Gesamtwortschatz (je Stufe A1–C2)</span></div>
       <p class="section-sub">Basis für die Prozentberechnung „Vom Gesamtwortschatz“ je Stufe (Standard: 11.500 Wörter gesamt).</p>
       <div class="grid-3">
         ${LEVELS.map((l) => `
@@ -1189,5 +1205,116 @@ export function renderImportModal(ctx) {
         </div>
       ` : ""}
     `}
+  `;
+}
+
+
+export function renderCatalogModal(ctx) {
+  const { state, ui } = ctx;
+  const selPath = ui.catalogSelectedPath || "cefrj";
+  const pathInfo = CATALOG_PATHS[selPath] || CATALOG_PATHS.cefrj;
+  const preview = ui.catalogPreview || null;
+  const dictCount = ui.catalogDictMap ? ui.catalogDictMap.size : 0;
+  const bands = ui.ngslBands || DEFAULT_NGSL_BANDS;
+  const carryOver = ui.catalogCarryOver !== false;
+  const missingDeCount = (state.catalogWords || []).filter((w) => !w.de || w.de === "(noch ohne DE-Übersetzung)").length;
+
+  return `
+    <div class="row-between mb-8">
+      <h3 style="margin:0;">🧭 Wortschatz-Pfad wählen &amp; Open-Source-Katalog laden</h3>
+      <button class="btn btn-xs btn-ghost" data-action="close-modal">✕</button>
+    </div>
+
+    <div class="card-soft mb-8">
+      <div class="row-between">
+        <div>
+          <span class="small muted">Aktuell aktiv:</span>
+          <strong>${esc(state.activeCatalogName || "FluencyLoop Starter (600 Wörter)")}</strong>
+        </div>
+        ${state.catalogReplaceBase ? `<button class="btn btn-xs btn-ghost" data-action="reset-starter-catalog">↩️ Zurück zu Starter (600)</button>` : `<span class="badge badge-success">Standard aktiv</span>`}
+      </div>
+      ${state.catalogReplaceBase && missingDeCount > 0 ? `
+        <div class="row-between mt-8 small">
+          <span style="color:var(--warn);">⚠️ ${missingDeCount.toLocaleString("de-DE")} Wörter im aktiven Katalog haben noch keine DE-Übersetzung.</span>
+          <label class="btn btn-xs btn-soft" style="cursor:pointer;">
+            📖 EN–DE-Wörterbuch nachladen
+            <input id="enrich-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" style="display:none;" />
+          </label>
+        </div>
+      ` : ""}
+    </div>
+
+    <div class="small muted mb-8">Wähle <strong>einen</strong> der drei offenen Wortschatz-Pfade. Beim Aktivieren werden deine Zielgrößen (A1–C2) automatisch exakt an die Wortzahlen des geladenen Datensatzes angepasst – dein alter Stand wird vorher automatisch im Backup-Slot gesichert:</div>
+
+    <div class="grid-3 mb-8">
+      ${["cefrj", "kelly", "ngsl"].map((pid) => {
+        const p = CATALOG_PATHS[pid];
+        const active = selPath === pid;
+        return `
+          <div class="card-soft" style="cursor:pointer;${active ? "border-color:var(--primary);background:var(--primary-soft);" : ""}" data-action="select-catalog-path" data-path="${pid}">
+            <div class="row-between">
+              <strong style="font-size:13.5px;">${esc(p.shortName)}</strong>
+              <span class="badge ${active ? "badge-primary" : ""}">${esc(p.badge)}</span>
+            </div>
+            <div class="small muted mt-8">${esc(p.desc)}</div>
+          </div>
+        `;
+      }).join("")}
+    </div>
+
+    <div class="card-soft">
+      <strong>1. Katalog-Datei(en) für „${esc(pathInfo.shortName)}“ laden</strong>
+      <div class="small muted mt-8">${esc(pathInfo.expectedHint)}</div>
+      <div class="mt-8">
+        <input id="catalog-main-files" type="file" multiple accept=".csv,.tsv,.txt,.json" class="input" />
+      </div>
+
+      <div class="mt-12">
+        <strong>2. Optional: EN–DE-Wörterbuch für automatische Übersetzungen</strong>
+        <div class="small muted">Unterstützt <strong>FreeDict (<code>eng-deu.tei</code>)</strong>, Wiktionary/Kaikki (<code>.jsonl/.json</code>), dict.cc (<code>.txt/.tsv</code>) oder jede <code>en;de</code>-CSV. Wörter, die schon im 600er-Starter stecken, werden automatisch inkl. Beispielsatz angereichert.</div>
+        <div class="row-gap mt-8">
+          <input id="catalog-dict-file" type="file" accept=".tei,.xml,.tsv,.csv,.txt,.json,.jsonl" class="input" style="flex:1;" />
+          ${dictCount > 0 ? `<span class="badge badge-success">✓ ${dictCount.toLocaleString("de-DE")} Wörterbuch-Einträge geladen</span>` : ""}
+        </div>
+      </div>
+
+      ${selPath === "ngsl" ? `
+        <div class="mt-12">
+          <strong>Frequenz-Mapping für NGSL → CEFR (häufig = A1, selten = C2)</strong>
+          <div class="small muted">Kernliste (NGSL) wird nach Häufigkeitsrang gemappt; hochgeladene NAWL/BSL-Listen automatisch auf B2 (45 %), C1 (35 %) &amp; C2 (20 %):</div>
+          <div class="grid-3 mt-8">
+            <div><label class="small muted">A1 bis Rang</label><input id="ngsl-a1" class="input input-sm" style="width:100%;" type="number" value="${bands.a1Max}" /></div>
+            <div><label class="small muted">A2 bis Rang</label><input id="ngsl-a2" class="input input-sm" style="width:100%;" type="number" value="${bands.a2Max}" /></div>
+            <div><label class="small muted">B1 bis Rang</label><input id="ngsl-b1" class="input input-sm" style="width:100%;" type="number" value="${bands.b1Max}" /></div>
+            <div><label class="small muted">B2 bis Rang</label><input id="ngsl-b2" class="input input-sm" style="width:100%;" type="number" value="${bands.b2Max}" /></div>
+            <div><label class="small muted">C1 bis Rang (darüber C2)</label><input id="ngsl-c1" class="input input-sm" style="width:100%;" type="number" value="${bands.c1Max}" /></div>
+            <div style="display:flex;align-items:flex-end;"><button class="btn btn-xs btn-soft btn-block" data-action="reparse-catalog-preview">🔄 Neu berechnen</button></div>
+          </div>
+        </div>
+      ` : ""}
+    </div>
+
+    ${preview ? `
+      <div class="card-soft mt-12" style="border-color:var(--success);">
+        <div class="row-between">
+          <strong>✅ Vorschau bereit: ${preview.stats.total.toLocaleString("de-DE")} eindeutige Wörter</strong>
+          <span class="badge badge-success">DE übersetzt: ${preview.stats.translatedCount.toLocaleString("de-DE")} (${Math.round((preview.stats.translatedCount / Math.max(1, preview.stats.total)) * 100)} %)</span>
+        </div>
+        <div class="grid-3 mt-8 small">
+          ${LEVELS.map((l) => `<div class="card-soft" style="padding:7px 9px;"><strong>${l}:</strong> ${(preview.stats.perLevel[l] || 0).toLocaleString("de-DE")} Wörter</div>`).join("")}
+        </div>
+        ${preview.stats.untranslatedCount > 0 ? `
+          <div class="small muted mt-8">ℹ️ ${preview.stats.untranslatedCount.toLocaleString("de-DE")} Wörter noch ohne DE-Übersetzung – du kannst oben eine FreeDict/Wiktionary-Datei dazulegen (oder sie später jederzeit nachladen).</div>
+        ` : ""}
+        <label class="row-gap mt-12 small" style="cursor:pointer;">
+          <input type="checkbox" id="catalog-carry-over" ${carryOver ? "checked" : ""} />
+          <span>Lernfortschritt übereinstimmender englischer Wörter in den neuen Pfad mitnehmen</span>
+        </label>
+        <div class="small muted mt-8">🛡️ Vor dem Umschalten wird automatisch ein Backup-Slot deines aktuellen Stands angelegt.</div>
+        <div class="row-gap mt-12">
+          <button class="btn btn-primary" data-action="activate-catalog-path">✓ Pfad „${esc(pathInfo.shortName)}“ aktivieren &amp; Zielgrößen setzen</button>
+        </div>
+      </div>
+    ` : ""}
   `;
 }
