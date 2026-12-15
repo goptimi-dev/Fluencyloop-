@@ -1,6 +1,10 @@
-import { LEVELS, uid, fmtTime } from "./utils.js";
+import { LEVELS, uid, fmtTime } from "./utils.js?v=2";
 
 const STORE_KEY = "fluencyloop_modular_v1";
+const IDB_NAME = "FluencyLoopStoreV2";
+const IDB_STORE = "kv";
+const IDB_KEY = "container";
+
 const LEGACY_KEYS = [
   "fluencyloop_slots_v1", "fluencyloop_master_v9", "fluencyloop_master_v8",
   "fluencyloop_master_v7", "fluencyloop_v5", "fluencyloop_v4", "fluencyloop_v3",
@@ -10,64 +14,257 @@ const LEGACY_KEYS = [
 export const DEFAULT_EVP_TARGETS = { A1: 600, A2: 900, B1: 1500, B2: 2500, C1: 2500, C2: 3500 };
 
 const memoryFallback = {};
+let lastStorageBackend = "LocalStorage";
+
 const SafeStorage = {
   get(key) {
     try { return window.localStorage.getItem(key); } catch { return memoryFallback[key] || null; }
   },
   set(key, val) {
-    try { window.localStorage.setItem(key, val); } catch { memoryFallback[key] = val; }
-  },
-  keys() {
-    try { return Object.keys(window.localStorage); } catch { return Object.keys(memoryFallback); }
+    try {
+      window.localStorage.setItem(key, val);
+      return true;
+    } catch {
+      memoryFallback[key] = val;
+      return false;
+    }
   }
 };
 
+// Lightweight IndexedDB helper with strict timeout so it NEVER hangs on mobile WebViews
+function openIDB(timeoutMs = 500) {
+  return new Promise((resolve) => {
+    if (typeof window === "undefined" || !("indexedDB" in window)) return resolve(null);
+    let settled = false;
+    const done = (val) => { if (!settled) { settled = true; resolve(val); } };
+    const timer = setTimeout(() => done(null), timeoutMs);
+    try {
+      const req = window.indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) db.createObjectStore(IDB_STORE);
+      };
+      req.onsuccess = () => { clearTimeout(timer); done(req.result); };
+      req.onerror = () => { clearTimeout(timer); done(null); };
+      req.onblocked = () => { clearTimeout(timer); done(null); };
+    } catch {
+      clearTimeout(timer);
+      done(null);
+    }
+  });
+}
+
+async function idbGet(timeoutMs = 500) {
+  const db = await openIDB(timeoutMs);
+  if (!db) return null;
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (val) => { if (!settled) { settled = true; try { db.close(); } catch {} resolve(val); } };
+    const timer = setTimeout(() => done(null), timeoutMs);
+    try {
+      const tx = db.transaction(IDB_STORE, "readonly");
+      const req = tx.objectStore(IDB_STORE).get(IDB_KEY);
+      req.onsuccess = () => { clearTimeout(timer); done(req.result || null); };
+      req.onerror = () => { clearTimeout(timer); done(null); };
+    } catch {
+      clearTimeout(timer);
+      done(null);
+    }
+  });
+}
+
+async function idbSet(value, timeoutMs = 1500) {
+  const db = await openIDB(timeoutMs);
+  if (!db) return false;
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = (ok) => { if (!settled) { settled = true; try { db.close(); } catch {} resolve(ok); } };
+    const timer = setTimeout(() => done(false), timeoutMs);
+    try {
+      const tx = db.transaction(IDB_STORE, "readwrite");
+      tx.objectStore(IDB_STORE).put(value, IDB_KEY);
+      tx.oncomplete = () => { clearTimeout(timer); done(true); };
+      tx.onerror = () => { clearTimeout(timer); done(false); };
+    } catch {
+      clearTimeout(timer);
+      done(false);
+    }
+  });
+}
+
+// Compact encoding for vocabProgress so even 15,000+ words take minimal space in localStorage
+function packVocabProgress(vp) {
+  const out = {};
+  for (const [id, p] of Object.entries(vp || {})) {
+    if (!p) continue;
+    out[id] = [
+      Number(p.stage) || 0,
+      Number(p.nextDue) || 0,
+      Number(p.reviews) || 0,
+      Number(p.correct) || 0,
+      Number(p.wrong) || 0,
+      p.archived ? 1 : 0,
+      Number(p.addedAt) || 0
+    ];
+  }
+  return out;
+}
+
+function unpackVocabProgress(vp) {
+  const out = {};
+  if (!vp || typeof vp !== "object") return out;
+  for (const [id, v] of Object.entries(vp)) {
+    if (Array.isArray(v)) {
+      out[id] = {
+        stage: Number(v[0]) || 0,
+        nextDue: Number(v[1]) || Date.now(),
+        reviews: Number(v[2]) || 0,
+        correct: Number(v[3]) || 0,
+        wrong: Number(v[4]) || 0,
+        archived: Boolean(v[5]),
+        addedAt: Number(v[6]) || Date.now()
+      };
+    } else if (v && typeof v === "object") {
+      out[id] = {
+        stage: Number(v.stage ?? v.box ?? v.reps ?? 0),
+        nextDue: Number(v.nextDue ?? v.due ?? Date.now()),
+        reviews: Number(v.reviews ?? v.attempts ?? 0),
+        correct: Number(v.correct ?? 0),
+        wrong: Number(v.wrong ?? 0),
+        archived: Boolean(v.archived),
+        addedAt: Number(v.addedAt ?? Date.now())
+      };
+    }
+  }
+  return out;
+}
+
+// Deduplicate customWords across all slots when serializing so 11,500 custom words aren't stored 3x
+function buildPackedPayload(container) {
+  const sharedMap = new Map();
+  for (const w of (container.sharedCustomWords || [])) {
+    if (w && w.id) sharedMap.set(w.id, w);
+  }
+  const packedSlots = {};
+  for (const [sid, slot] of Object.entries(container.slots || {})) {
+    if (!slot) continue;
+    if (!slot.state) {
+      packedSlots[sid] = { ...slot, state: null };
+      continue;
+    }
+    for (const w of (slot.state.customWords || [])) {
+      if (w && w.id) sharedMap.set(w.id, w);
+    }
+    const { customWords, vocabProgress, ...restState } = slot.state;
+    packedSlots[sid] = {
+      ...slot,
+      state: {
+        ...restState,
+        __packedVp: true,
+        vocabProgress: packVocabProgress(vocabProgress),
+        customWordIds: (customWords || []).map((w) => w.id)
+      }
+    };
+  }
+  return {
+    version: 2,
+    savedAt: Date.now(),
+    activeSlotId: container.activeSlotId,
+    sharedCustomWords: Array.from(sharedMap.values()),
+    slots: packedSlots
+  };
+}
+
+function hydrateContainer(raw) {
+  if (!raw || typeof raw !== "object" || !raw.slots) return null;
+  const sharedWords = Array.isArray(raw.sharedCustomWords) ? raw.sharedCustomWords : [];
+  const sharedById = new Map(sharedWords.map((w) => [w.id, w]));
+
+  const out = {
+    version: 2,
+    savedAt: Number(raw.savedAt) || Date.now(),
+    activeSlotId: raw.activeSlotId || "slot_1",
+    sharedCustomWords: sharedWords,
+    slots: {}
+  };
+
+  for (const [sid, slot] of Object.entries(raw.slots)) {
+    if (!slot) continue;
+    if (!slot.state) {
+      out.slots[sid] = { ...slot, state: null };
+      continue;
+    }
+    const st = { ...slot.state };
+    if (st.__packedVp) {
+      st.vocabProgress = unpackVocabProgress(st.vocabProgress);
+      delete st.__packedVp;
+    }
+    if (!Array.isArray(st.customWords)) {
+      if (Array.isArray(st.customWordIds) && st.customWordIds.length > 0) {
+        st.customWords = st.customWordIds.map((id) => sharedById.get(id)).filter(Boolean);
+      } else {
+        st.customWords = sharedWords.slice();
+      }
+      delete st.customWordIds;
+    }
+    out.slots[sid] = { ...slot, state: migrateLegacyState(st, slot.name) };
+  }
+
+  // Ensure the 3 fixed slots always exist
+  if (!out.slots.slot_1) out.slots.slot_1 = { id: "slot_1", name: "Slot 1: Hauptprofil", fixed: true, updatedAt: Date.now(), state: createEmptyProfile("Slot 1: Hauptprofil") };
+  if (!out.slots.slot_2) out.slots.slot_2 = { id: "slot_2", name: "Slot 2: Zwischenstand A", fixed: true, updatedAt: null, state: null };
+  if (!out.slots.slot_3) out.slots.slot_3 = { id: "slot_3", name: "Slot 3: Zwischenstand B", fixed: true, updatedAt: null, state: null };
+
+  if (!out.slots[out.activeSlotId] || !out.slots[out.activeSlotId].state) {
+    out.activeSlotId = "slot_1";
+    if (!out.slots.slot_1.state) out.slots.slot_1.state = createEmptyProfile("Slot 1: Hauptprofil");
+  }
+  return out;
+}
+
+export function getStorageBackendName() {
+  return lastStorageBackend;
+}
+
 export function createEmptyProfile(name = "Hauptprofil") {
   return {
-    schemaVersion: 2,
+    schemaVersion: 3,
     profileName: name,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     theme: "light",
     speechRate: 1.0,
     sessionMinutes: 10,
-    pullCount: 15,
+    pullCount: 100,
     evpTargets: { ...DEFAULT_EVP_TARGETS },
     streak: { count: 0, lastDay: null },
-    // active/archived vocab tracked by word id:
-    // { stage: 0..5, nextDue: ts, reviews: n, correct: n, wrong: n, archived: bool, addedAt: ts }
     vocabProgress: {},
-    // custom / imported words (pool or active):
     customWords: [],
-    // grammar mastery per topic id: { attempts, correct, wrong, lastAt }
     grammarStats: {},
-    // 90-day granular answer log: { ts, level, area, correct, topicId?, wordId? }
     answerLog: [],
-    // repeatable placement tests: { ts, score, level, correct, total, details }
     placementTests: [],
-    // assessed conversations: { ts, scenarioId, title, score, turns, missionsHit, totalMissions, feedback }
     conversations: [],
-    // completed session summaries:
     sessionHistory: [],
-    // BYOK AI settings (only stored locally):
     ai: { provider: "gemini", apiKey: "", model: "gemini-2.5-flash" }
   };
 }
 
 export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
   if (!raw || typeof raw !== "object") return createEmptyProfile(fallbackName);
-  // If raw is an envelope with slots, pick active slot
   if (raw.slots && typeof raw.slots === "object") {
-    const active = raw.activeSlotId && raw.slots[raw.activeSlotId]
-      ? raw.slots[raw.activeSlotId].state
-      : Object.values(raw.slots)[0]?.state;
-    if (active) return migrateLegacyState(active, fallbackName);
+    const hydrated = hydrateContainer(raw);
+    if (hydrated && hydrated.slots[hydrated.activeSlotId]?.state) {
+      return hydrated.slots[hydrated.activeSlotId].state;
+    }
+    const first = Object.values(raw.slots).find((s) => s && s.state)?.state;
+    if (first) return migrateLegacyState(first, fallbackName);
   }
+
   const base = createEmptyProfile(raw.profileName || raw.name || fallbackName);
   base.theme = raw.theme === "dark" ? "dark" : "light";
   base.speechRate = Number(raw.speechRate) || 1.0;
   base.sessionMinutes = [5, 10, 15, 30].includes(Number(raw.sessionMinutes)) ? Number(raw.sessionMinutes) : 10;
-  base.pullCount = Number(raw.pullCount) || 15;
+  base.pullCount = raw.pullCount === "all" ? "all" : (Number(raw.pullCount) || 100);
 
   if (raw.evpTargets && typeof raw.evpTargets === "object") {
     for (const lvl of LEVELS) {
@@ -82,7 +279,6 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     base.streak = { count: raw.streak, lastDay: raw.lastStudyDay || null };
   }
 
-  // Migrate vocab progress from various old structures (vocabProgress, savedWords, srs, vocab)
   const vp = raw.vocabProgress || raw.srs || raw.savedWords || {};
   if (Array.isArray(vp)) {
     for (const item of vp) {
@@ -97,22 +293,10 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
         addedAt: Number(item.addedAt ?? Date.now())
       };
     }
-  } else if (vp && typeof vp === "object") {
-    for (const [id, v] of Object.entries(vp)) {
-      if (!v || typeof v !== "object") continue;
-      base.vocabProgress[id] = {
-        stage: Number(v.stage ?? v.box ?? v.reps ?? 0),
-        nextDue: Number(v.nextDue ?? v.due ?? Date.now()),
-        reviews: Number(v.reviews ?? v.attempts ?? 0),
-        correct: Number(v.correct ?? 0),
-        wrong: Number(v.wrong ?? 0),
-        archived: Boolean(v.archived),
-        addedAt: Number(v.addedAt ?? Date.now())
-      };
-    }
+  } else {
+    base.vocabProgress = unpackVocabProgress(vp);
   }
 
-  // Also migrate archivedVocab array if old version kept it separately
   if (Array.isArray(raw.archivedVocab)) {
     for (const id of raw.archivedVocab) {
       if (!base.vocabProgress[id]) {
@@ -139,13 +323,11 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     }));
   }
 
-  if (raw.grammarStats && typeof raw.grammarStats === "object") {
-    base.grammarStats = { ...raw.grammarStats };
-  }
-  if (Array.isArray(raw.answerLog)) base.answerLog = raw.answerLog.slice(-1500);
+  if (raw.grammarStats && typeof raw.grammarStats === "object") base.grammarStats = { ...raw.grammarStats };
+  if (Array.isArray(raw.answerLog)) base.answerLog = raw.answerLog.slice(-2000);
   if (Array.isArray(raw.placementTests)) base.placementTests = raw.placementTests.slice(-40);
   if (Array.isArray(raw.conversations)) base.conversations = raw.conversations.slice(-40);
-  if (Array.isArray(raw.sessionHistory)) base.sessionHistory = raw.sessionHistory.slice(-40);
+  if (Array.isArray(raw.sessionHistory)) base.sessionHistory = raw.sessionHistory.slice(-50);
   if (raw.ai && typeof raw.ai === "object") {
     base.ai = {
       provider: raw.ai.provider === "openai" ? "openai" : "gemini",
@@ -159,8 +341,10 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
 
 export function createDefaultContainer() {
   return {
-    version: 1,
+    version: 2,
+    savedAt: Date.now(),
     activeSlotId: "slot_1",
+    sharedCustomWords: [],
     slots: {
       slot_1: { id: "slot_1", name: "Slot 1: Hauptprofil", fixed: true, updatedAt: Date.now(), state: createEmptyProfile("Slot 1: Hauptprofil") },
       slot_2: { id: "slot_2", name: "Slot 2: Zwischenstand A", fixed: true, updatedAt: null, state: null },
@@ -176,10 +360,8 @@ export function scanLegacyLocalStorage() {
     if (!rawStr) continue;
     try {
       const parsed = JSON.parse(rawStr);
-      if (parsed && typeof parsed === "object") {
-        found.push({ key, data: parsed });
-      }
-    } catch { /* ignore invalid JSON */ }
+      if (parsed && typeof parsed === "object") found.push({ key, data: parsed });
+    } catch { /* ignore */ }
   }
   return found;
 }
@@ -188,42 +370,78 @@ export function loadContainer() {
   const raw = SafeStorage.get(STORE_KEY);
   if (raw) {
     try {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.slots && parsed.slots.slot_1) {
-        // Ensure 3 fixed slots always exist
-        if (!parsed.slots.slot_2) parsed.slots.slot_2 = { id: "slot_2", name: "Slot 2: Zwischenstand A", fixed: true, updatedAt: null, state: null };
-        if (!parsed.slots.slot_3) parsed.slots.slot_3 = { id: "slot_3", name: "Slot 3: Zwischenstand B", fixed: true, updatedAt: null, state: null };
-        if (!parsed.activeSlotId || !parsed.slots[parsed.activeSlotId] || !parsed.slots[parsed.activeSlotId].state) {
-          parsed.activeSlotId = "slot_1";
-          if (!parsed.slots.slot_1.state) parsed.slots.slot_1.state = createEmptyProfile("Slot 1: Hauptprofil");
-        }
-        parsed.slots[parsed.activeSlotId].state = migrateLegacyState(parsed.slots[parsed.activeSlotId].state, parsed.slots[parsed.activeSlotId].name);
-        return parsed;
+      const hydrated = hydrateContainer(JSON.parse(raw));
+      if (hydrated) {
+        lastStorageBackend = "LocalStorage";
+        return hydrated;
       }
-    } catch { /* fallback below */ }
+    } catch { /* fallback */ }
   }
-
   const container = createDefaultContainer();
-  // Auto-detect legacy data on very first launch
   const legacy = scanLegacyLocalStorage();
   if (legacy.length > 0) {
     container.slots.slot_1.state = migrateLegacyState(legacy[0].data, "Slot 1: Hauptprofil (migriert)");
     container.slots.slot_1.updatedAt = Date.now();
   }
-  saveContainer(container);
   return container;
+}
+
+// Async load that checks IndexedDB (500ms timeout) and picks whichever store is newer/complete
+export async function loadContainerAsync() {
+  const lsContainer = loadContainer();
+  const idbRaw = await idbGet(500);
+  if (idbRaw) {
+    const idbContainer = hydrateContainer(idbRaw);
+    if (idbContainer) {
+      const lsTs = Number(lsContainer.savedAt) || Number(lsContainer.slots[lsContainer.activeSlotId]?.updatedAt) || 0;
+      const idbTs = Number(idbContainer.savedAt) || Number(idbContainer.slots[idbContainer.activeSlotId]?.updatedAt) || 0;
+      const lsWords = Object.keys(lsContainer.slots[lsContainer.activeSlotId]?.state?.vocabProgress || {}).length + (lsContainer.slots[lsContainer.activeSlotId]?.state?.customWords?.length || 0);
+      const idbWords = Object.keys(idbContainer.slots[idbContainer.activeSlotId]?.state?.vocabProgress || {}).length + (idbContainer.slots[idbContainer.activeSlotId]?.state?.customWords?.length || 0);
+      if (idbTs >= lsTs || idbWords > lsWords) {
+        lastStorageBackend = "IndexedDB";
+        return idbContainer;
+      }
+    }
+  }
+  return lsContainer;
 }
 
 export function saveContainer(container) {
   const slot = container.slots[container.activeSlotId];
+  const now = Date.now();
+  container.savedAt = now;
   if (slot && slot.state) {
-    slot.state.updatedAt = Date.now();
-    slot.updatedAt = Date.now();
+    slot.state.updatedAt = now;
+    slot.updatedAt = now;
   }
-  SafeStorage.set(STORE_KEY, JSON.stringify(container));
+  const packed = buildPackedPayload(container);
+  container.sharedCustomWords = packed.sharedCustomWords;
+
+  // 1. Try compact deduplicated LocalStorage first (instant sync)
+  let lsOk = false;
+  try {
+    lsOk = SafeStorage.set(STORE_KEY, JSON.stringify(packed));
+  } catch {
+    lsOk = false;
+  }
+
+  // 2. Always mirror asynchronously to IndexedDB (unlimited capacity for 15,000+ words)
+  idbSet(packed, 2000).then((idbOk) => {
+    if (idbOk && !lsOk) lastStorageBackend = "IndexedDB (Großspeicher)";
+    else if (idbOk && lsOk) lastStorageBackend = "IndexedDB + Local";
+    else if (lsOk) lastStorageBackend = "LocalStorage";
+    else lastStorageBackend = "Nur Arbeitsspeicher (JSON exportieren!)";
+    updateSaveBadge(slot);
+  });
+
+  if (lsOk) lastStorageBackend = "LocalStorage";
+  updateSaveBadge(slot);
+}
+
+function updateSaveBadge(slot) {
   const statusEl = document.getElementById("save-status");
   if (statusEl && slot) {
-    statusEl.textContent = `✓ Gespeichert · ${fmtTime(slot.updatedAt)} · ${slot.name}`;
+    statusEl.textContent = `✓ ${fmtTime(slot.updatedAt)} · ${slot.name} (${lastStorageBackend})`;
   }
 }
 
@@ -234,7 +452,7 @@ export function saveStateToSlot(container, targetSlotId, currentState) {
   slot.state.profileName = slot.name;
   slot.state.updatedAt = Date.now();
   slot.updatedAt = Date.now();
-  SafeStorage.set(STORE_KEY, JSON.stringify(container));
+  saveContainer(container);
   return true;
 }
 
@@ -258,7 +476,7 @@ export function createCustomSlot(container, name, stateToCopy) {
     state: JSON.parse(JSON.stringify(stateToCopy))
   };
   container.slots[id].state.profileName = cleanName;
-  SafeStorage.set(STORE_KEY, JSON.stringify(container));
+  saveContainer(container);
   return id;
 }
 
@@ -274,7 +492,7 @@ export function deleteOrClearSlot(container, slotId) {
   } else {
     delete container.slots[slotId];
   }
-  SafeStorage.set(STORE_KEY, JSON.stringify(container));
+  saveContainer(container);
   return true;
 }
 

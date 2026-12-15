@@ -1,7 +1,8 @@
-import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js";
-import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js";
-import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js";
-import { hasSpeechRecognition } from "./speech.js";
+import { esc, fmtPct, fmtDate, fmtTime, LEVELS } from "./utils.js?v=2";
+import { getAllCatalogWords, getWordMasteryPct, isWordDue, isWordMastered, SRS_LABELS } from "./srs.js?v=2";
+import { getGrammarTopicScore, getWeakGrammarTopics, isWithin90Days } from "./scoring.js?v=2";
+import { hasSpeechRecognition } from "./speech.js?v=2";
+import { getStorageBackendName } from "./storage.js?v=2";
 
 function renderSrsDots(prog) {
   if (!prog) return `<span class="badge">Im Pool</span>`;
@@ -536,7 +537,7 @@ export function renderVocabView(ctx) {
   const vb = evalData.vocabBreak;
   const allWords = getAllCatalogWords(baseVocab, state);
   const subtab = ui.vocabSubtab || "active";
-  const pullVal = ui.pullCount ?? state.pullCount ?? 15;
+  const pullVal = ui.pullCount ?? state.pullCount ?? 100;
 
   // Apply filters
   const q = (ui.vocabSearch || "").toLowerCase().trim();
@@ -581,12 +582,12 @@ export function renderVocabView(ctx) {
       </div>
       <div class="row-gap mb-8">
         <span class="small muted">Zieh-Menge pro Klick:</span>
-        ${[5, 10, 15, 25, 50, 100, "all"].map((c) => `
+        ${[10, 25, 50, 100, 250, 500, 1500, "all"].map((c) => `
           <button class="pill ${String(pullVal) === String(c) ? "active" : ""}" data-action="set-pull-count" data-count="${c}">
             ${c === "all" ? "Alle offenen" : c}
           </button>
         `).join("")}
-        <input id="custom-pull-input" class="input input-sm" type="number" min="1" max="5000" style="width:78px;" value="${pullVal === "all" ? "" : pullVal}" placeholder="Zahl" />
+        <input id="custom-pull-input" class="input input-sm" type="number" min="1" max="50000" style="width:92px;" value="${pullVal === "all" ? "" : pullVal}" placeholder="z. B. 1500" />
       </div>
 
       <div class="card-soft mb-8">
@@ -631,6 +632,7 @@ export function renderVocabView(ctx) {
               <button class="btn btn-xs btn-soft" data-action="pull-level" data-level="${r.level}" data-count="all" ${r.openInCatalog === 0 ? "disabled" : ""}>
                 ＋ Alle (${r.openInCatalog})
               </button>
+              ${state.ai?.apiKey ? `<button class="btn btn-xs btn-ghost" data-action="ai-generate-pool" data-level="${r.level}" ${ui.aiGeneratingLevel ? "disabled" : ""}>${ui.aiGeneratingLevel === r.level ? "⏳ …" : "✨ +50 KI"}</button>` : ""}
             </div>
           </div>
         `).join("")}
@@ -671,7 +673,7 @@ export function renderVocabView(ctx) {
 
       ${filtered.length === 0 ? `<p class="muted center-box">Keine Einträge in dieser Ansicht. Ziehe oben neue Wörter aus dem Pool oder passe die Filter an.</p>` : `
         <div class="grid-2">
-          ${filtered.slice(0, 60).map((w) => {
+          ${filtered.slice(0, ui.vocabPageSize || 60).map((w) => {
             const p = state.vocabProgress[w.id];
             return `
               <div class="vocab-card">
@@ -704,7 +706,15 @@ export function renderVocabView(ctx) {
             `;
           }).join("")}
         </div>
-        ${filtered.length > 60 ? `<p class="small muted mt-12">Zeige 60 von ${filtered.length} Treffern – nutze die Suche zum Eingrenzen oder klicke oben auf „Gefilterte Wörter starten“.</p>` : ""}
+        ${filtered.length > (ui.vocabPageSize || 60) ? `
+          <div class="row-between mt-12">
+            <span class="small muted">Zeige ${Math.min(ui.vocabPageSize || 60, filtered.length)} von ${filtered.length} Treffern</span>
+            <div class="row-gap">
+              <button class="btn btn-sm btn-soft" data-action="vocab-load-more" data-step="100">＋ 100 weitere anzeigen</button>
+              <button class="btn btn-sm btn-ghost" data-action="vocab-load-more" data-step="all">Alle ${filtered.length} anzeigen</button>
+            </div>
+          </div>
+        ` : ""}
       `}
     </section>
   `;
@@ -970,7 +980,10 @@ export function renderSettingsView(ctx) {
     </section>
 
     <section class="card">
-      <div class="card-title"><span>⏩ Test- &amp; Backup-Werkzeuge</span></div>
+      <div class="card-title">
+        <span>⏩ Test- &amp; Backup-Werkzeuge</span>
+        <span class="badge badge-success">Speicher: ${esc(getStorageBackendName())}</span>
+      </div>
       <p class="section-sub">Teste das 5-Stufen-SRS oder die 90-Tage-Verfallsregel sofort im Browser, oder lade deine Stände als JSON-Datei herunter.</p>
       <div class="row-gap mb-8">
         <button class="btn btn-sm btn-soft" data-action="time-travel" data-hours="4">⏩ SRS +4 Std.</button>
@@ -1061,8 +1074,11 @@ export function renderImportModal(ctx) {
   const { ui } = ctx;
   const tab = ui.importTab || "single";
   const rows = ui.importPreview || [];
-  const dest = ui.importDest || "active";
+  const dest = ui.importDest || "pool";
+  const defaultLvl = ui.importDefaultLevel || "B1";
+  const autoActivate = Boolean(ui.importAutoActivate);
   const onlyMissing = Boolean(ui.importOnlyMissing);
+  const levelCounts = LEVELS.map((l) => ({ l, n: rows.filter((r) => r.selected && r.level === l).length })).filter((x) => x.n > 0);
   const missingCount = rows.filter((r) => r.selected && !r.ex.trim()).length;
   const readyCount = rows.filter((r) => r.selected && (dest === "pool" || r.ex.trim())).length;
   const visibleRows = onlyMissing ? rows.filter((r) => !r.ex.trim()) : rows;
@@ -1108,10 +1124,24 @@ export function renderImportModal(ctx) {
     ` : `
       <div class="row-between mb-8">
         <div class="pill-group">
-          <button class="pill ${dest === "active" ? "active" : ""}" data-action="set-import-dest" data-dest="active">Direkt ins Training (Satz Pflicht)</button>
-          <button class="pill ${dest === "pool" ? "active" : ""}" data-action="set-import-dest" data-dest="pool">In Stufen-Pool (Satz optional, z. B. EVP)</button>
+          <button class="pill ${dest === "pool" ? "active" : ""}" data-action="set-import-dest" data-dest="pool">Groß-Import / Pool (Satz optional, 1.500–15.000+)</button>
+          <button class="pill ${dest === "active" ? "active" : ""}" data-action="set-import-dest" data-dest="active">Kuratierter Import (Satz Pflicht)</button>
         </div>
         <button class="btn btn-xs btn-soft" data-action="download-sample-csv">⬇ Beispiel-CSV</button>
+      </div>
+      <div class="row-between mb-8 small">
+        <label class="row-gap">
+          <span class="muted">Standard-Niveau (falls Spalte fehlt):</span>
+          <select id="bulk-default-level" class="select" style="width:auto;padding:4px 8px;">
+            ${LEVELS.map((l) => `<option value="${l}" ${defaultLvl === l ? "selected" : ""}>${l}</option>`).join("")}
+          </select>
+        </label>
+        ${dest === "pool" ? `
+          <label style="display:flex;align-items:center;gap:6px;cursor:pointer;">
+            <input type="checkbox" id="bulk-auto-activate" ${autoActivate ? "checked" : ""} />
+            <span>Alle importierten Wörter sofort ins aktive Training laden</span>
+          </label>
+        ` : ""}
       </div>
 
       <div id="import-dropzone" class="dropzone">
@@ -1130,7 +1160,10 @@ export function renderImportModal(ctx) {
       ${rows.length ? `
         <div class="card-soft mt-12">
           <div class="row-between mb-8">
-            <strong>Vorschau: ${rows.length} Zeilen · Bereit: ${readyCount}${dest === "active" && missingCount > 0 ? ` · ⚠️ ${missingCount} ohne Beispielsatz` : ""}</strong>
+            <div>
+              <strong>Vorschau: ${rows.length.toLocaleString("de-DE")} Zeilen · Bereit: ${readyCount.toLocaleString("de-DE")}${dest === "active" && missingCount > 0 ? ` · ⚠️ ${missingCount} ohne Beispielsatz` : ""}</strong>
+              ${levelCounts.length ? `<div class="small muted mt-8">${levelCounts.map((x) => `${x.l}: <strong>${x.n}</strong>`).join(" · ")}</div>` : ""}
+            </div>
             ${missingCount > 0 ? `<button class="btn btn-xs btn-warn" data-action="toggle-import-only-missing">${onlyMissing ? "Alle zeigen" : `Nur fehlende Sätze (${missingCount})`}</button>` : ""}
           </div>
           <div style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">

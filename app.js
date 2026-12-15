@@ -1,25 +1,25 @@
-import { LEVELS, DAY_MS, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js";
+import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=2";
 import {
-  loadContainer, saveContainer, saveStateToSlot, loadSlotAsActive,
+  loadContainer, loadContainerAsync, saveContainer, saveStateToSlot, loadSlotAsActive,
   createCustomSlot, deleteOrClearSlot, renameSlot, migrateLegacyState,
   scanLegacyLocalStorage, DEFAULT_EVP_TARGETS
-} from "./storage.js";
-import { speakText, startRecognition } from "./speech.js";
+} from "./storage.js?v=2";
+import { speakText, startRecognition } from "./speech.js?v=2";
 import {
   getAllCatalogWords, addWordToActive, archiveWord, unarchiveWord,
   pullWordsFromPool
-} from "./srs.js";
-import { evaluateProfile, updateStreak } from "./scoring.js";
+} from "./srs.js?v=2";
+import { evaluateProfile, updateStreak } from "./scoring.js?v=2";
 import {
   buildAdaptiveSession, buildVocabModeSession, buildGrammarSession,
   evaluateTaskAnswer
-} from "./session.js";
-import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js";
-import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js";
+} from "./session.js?v=2";
+import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=2";
+import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=2";
 import {
   renderDashboard, renderLearnView, renderVocabView, renderGrammarView,
   renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal
-} from "./views.js";
+} from "./views.js?v=2";
 
 const app = {
   baseVocab: [],
@@ -40,13 +40,17 @@ const app = {
     vocabLevel: "ALL",
     vocabType: "ALL",
     vocabStatus: "ALL",
-    pullCount: 15,
+    vocabPageSize: 60,
+    pullCount: 100,
     grammarCluster: "ALL",
     openGrammarTopic: null,
     importTab: "single",
-    importDest: "active",
+    importDest: "pool",
+    importDefaultLevel: "B1",
+    importAutoActivate: false,
     importPreview: [],
-    importOnlyMissing: false
+    importOnlyMissing: false,
+    aiGeneratingLevel: null
   }
 };
 
@@ -251,7 +255,7 @@ function wireDropzone() {
       const text = String(reader.result || "");
       const ta = document.getElementById("bulk-textarea");
       if (ta) ta.value = text;
-      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state));
+      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state), app.ui.importDefaultLevel);
       renderModal();
       showToast(`${app.ui.importPreview.length} Zeilen eingelesen.`);
     };
@@ -412,6 +416,7 @@ async function handleAction(action, el) {
     // Vocab actions
     case "set-vocab-subtab":
       app.ui.vocabSubtab = el.dataset.subtab || "active";
+      app.ui.vocabPageSize = 60;
       render();
       break;
     case "set-pull-count": {
@@ -440,6 +445,89 @@ async function handleAction(action, el) {
       persist();
       render();
       showToast(`${pulled.length} offene Wörter über alle Stufen geladen.`);
+      break;
+    }
+    case "vocab-load-more": {
+      const step = el.dataset.step;
+      if (step === "all") app.ui.vocabPageSize = 999999;
+      else app.ui.vocabPageSize = (app.ui.vocabPageSize || 60) + (Number(step) || 100);
+      render();
+      break;
+    }
+    case "ai-generate-pool": {
+      const lvl = el.dataset.level || "B1";
+      if (!app.state.ai?.apiKey) {
+        showToast("Bitte zuerst in den Einstellungen einen Gemini- oder OpenAI-API-Key hinterlegen.");
+        return;
+      }
+      if (app.ui.aiGeneratingLevel) return;
+      app.ui.aiGeneratingLevel = lvl;
+      render();
+      try {
+        const existing = getAllCatalogWords(app.baseVocab, app.state);
+        const existingLvl = existing.filter((w) => w.level === lvl).map((w) => w.en);
+        const existingSet = new Set(existing.map((w) => normalizeText(w.en)));
+        const prompt = `Generate 50 useful English CEFR level ${lvl} vocabulary words or idioms for German learners that are NOT in this existing list: [${existingLvl.slice(-120).join(", ")}]. Return ONLY a valid JSON array of objects with keys: en, de, type ("word" or "idiom"), ex (natural English example sentence), exDe (German translation of example), hook (short German memory tip). No markdown fences, no commentary.`;
+        let rawReply = "";
+        if (app.state.ai.provider === "openai") {
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${app.state.ai.apiKey.trim()}` },
+            body: JSON.stringify({
+              model: app.state.ai.model || "gpt-4o-mini",
+              messages: [{ role: "user", content: prompt }],
+              temperature: 0.7
+            })
+          });
+          if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+          const d = await res.json();
+          rawReply = d.choices?.[0]?.message?.content || "";
+        } else {
+          const model = app.state.ai.model || "gemini-2.5-flash";
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(app.state.ai.apiKey.trim())}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+          });
+          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+          const d = await res.json();
+          rawReply = d.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+        const cleaned = rawReply.replace(/```json|```/gi, "").trim();
+        const startIdx = cleaned.indexOf("[");
+        const endIdx = cleaned.lastIndexOf("]");
+        if (startIdx < 0 || endIdx < 0) throw new Error("KI-Antwort enthielt kein gültiges JSON-Array.");
+        const arr = JSON.parse(cleaned.slice(startIdx, endIdx + 1));
+        let addedCount = 0;
+        for (const item of arr) {
+          if (!item || !item.en || !item.de) continue;
+          const k = normalizeText(item.en);
+          if (!k || existingSet.has(k)) continue;
+          existingSet.add(k);
+          app.state.customWords.push({
+            id: uid("ai"),
+            level: lvl,
+            type: item.type === "idiom" ? "idiom" : "word",
+            en: String(item.en).trim(),
+            de: String(item.de).trim(),
+            ex: String(item.ex || "").trim(),
+            exDe: String(item.exDe || "").trim(),
+            collocation: "",
+            register: "neutral",
+            hook: String(item.hook || "").trim(),
+            source: "custom"
+          });
+          addedCount++;
+        }
+        persist();
+        showToast(`✨ ${addedCount} neue ${lvl}-Wörter in den Pool generiert!`);
+      } catch (err) {
+        showToast("KI-Nachschub fehlgeschlagen: " + (err?.message || String(err)));
+      } finally {
+        app.ui.aiGeneratingLevel = null;
+        render();
+      }
       break;
     }
     case "activate-word":
@@ -714,18 +802,18 @@ async function handleAction(action, el) {
     }
     case "parse-bulk-text": {
       const text = document.getElementById("bulk-textarea")?.value || "";
-      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state));
+      app.ui.importPreview = parseImportText(text, getAllCatalogWords(app.baseVocab, app.state), app.ui.importDefaultLevel);
       renderModal();
       break;
     }
     case "commit-bulk-import": {
-      const added = commitImportedWords(app.baseVocab, app.state, app.ui.importPreview, app.ui.importDest);
+      const added = commitImportedWords(app.baseVocab, app.state, app.ui.importPreview, app.ui.importDest, app.ui.importAutoActivate);
       app.lastImportedWords = added;
       app.ui.importPreview = [];
       app.modal = null;
       persist();
       render();
-      showToast(`${added.length} Vokabeln erfolgreich importiert!`);
+      showToast(`${added.length.toLocaleString("de-DE")} Vokabeln erfolgreich importiert!`);
       break;
     }
     case "practice-last-imported":
@@ -749,7 +837,16 @@ function bindEvents() {
     if (t.id === "vocab-search") { app.ui.vocabSearch = t.value; render(); }
     else if (t.id === "custom-pull-input") {
       const v = Number(t.value);
-      if (v > 0) { app.ui.pullCount = v; app.state.pullCount = v; }
+      if (v > 0) {
+        app.ui.pullCount = v;
+        app.state.pullCount = v;
+        document.querySelectorAll('[data-action="pull-level"]').forEach((btn) => {
+          if (btn.dataset.count !== "all") {
+            btn.dataset.count = String(v);
+            btn.textContent = `＋ ${v} ziehen`;
+          }
+        });
+      }
     } else if (t.classList.contains("imp-row-ex")) {
       const row = app.ui.importPreview.find((r) => r.tempId === t.dataset.tempId);
       if (row) {
@@ -761,9 +858,18 @@ function bindEvents() {
 
   document.body.addEventListener("change", (ev) => {
     const t = ev.target;
-    if (t.id === "vocab-level-filter") { app.ui.vocabLevel = t.value; render(); }
-    else if (t.id === "vocab-type-filter") { app.ui.vocabType = t.value; render(); }
-    else if (t.id === "vocab-status-filter") { app.ui.vocabStatus = t.value; render(); }
+    if (t.id === "vocab-level-filter") { app.ui.vocabLevel = t.value; app.ui.vocabPageSize = 60; render(); }
+    else if (t.id === "vocab-type-filter") { app.ui.vocabType = t.value; app.ui.vocabPageSize = 60; render(); }
+    else if (t.id === "vocab-status-filter") { app.ui.vocabStatus = t.value; app.ui.vocabPageSize = 60; render(); }
+    else if (t.id === "bulk-default-level") {
+      app.ui.importDefaultLevel = t.value;
+      const ta = document.getElementById("bulk-textarea");
+      if (ta && ta.value.trim()) {
+        app.ui.importPreview = parseImportText(ta.value, getAllCatalogWords(app.baseVocab, app.state), app.ui.importDefaultLevel);
+      }
+      renderModal();
+    }
+    else if (t.id === "bulk-auto-activate") { app.ui.importAutoActivate = t.checked; }
     else if (t.classList.contains("imp-row-check")) {
       const row = app.ui.importPreview.find((r) => r.tempId === t.dataset.tempId);
       if (row) { row.selected = t.checked; renderModal(); }
@@ -793,18 +899,17 @@ function bindEvents() {
 }
 
 async function boot() {
-  app.container = loadContainer();
+  const [loadedContainer, vocabRes, grammarRes, scenRes] = await Promise.all([
+    loadContainerAsync(),
+    fetch("./vocab.json?v=2"),
+    fetch("./grammar.json?v=2"),
+    fetch("./scenarios.json?v=2")
+  ]);
+  app.container = loadedContainer;
   app.state = app.container.slots[app.container.activeSlotId].state;
-  app.ui.pullCount = app.state.pullCount || 15;
-
-  const [vocabRes, grammarRes, scenRes] = await Promise.all([
-fetch("./vocab.json"),
-fetch("./grammar.json"),
-fetch("./scenarios.json")
-  ]
-    );
+  app.ui.pullCount = app.state.pullCount ?? 100;
   if (!vocabRes.ok || !grammarRes.ok || !scenRes.ok) {
-    throw new Error("Konnte data/*.json nicht laden. Stelle sicher, dass die App über GitHub Pages oder einen lokalen Webserver läuft.");
+    throw new Error("Konnte JSON-Dateien (vocab.json, grammar.json, scenarios.json) nicht laden. Stelle sicher, dass die App über GitHub Pages oder einen lokalen Webserver läuft.");
   }
   app.baseVocab = await vocabRes.json();
   app.grammarData = await grammarRes.json();

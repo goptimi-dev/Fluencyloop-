@@ -1,6 +1,6 @@
-import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js";
-import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js";
-import { getWeakGrammarTopics, updateStreak } from "./scoring.js";
+import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=2";
+import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=2";
+import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=2";
 
 export const DURATION_TASKS = { 5: 7, 10: 14, 15: 21, 30: 38 };
 
