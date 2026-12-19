@@ -1,13 +1,13 @@
-# FluencyLoop v4 – Modulare Englisch-Lern-App (A1–C2, 1-Klick Open-Source-Vollkataloge)
+# FluencyLoop v5 – Neues Design (Arcade × Cinema × Airy Feed)
 
-## Neu in v4
-- **1-Klick Online-Download direkt in der App (Tab Wortschatz & `🧭 Wortschatz-Pfad`):**
-  - **🌐 Kelly Wordlist (~9.000 Wörter, ~1.500 pro Lernniveau A1–C2)**
-  - **🌐 CEFR-J + Octanove (~9.500 Wörter, A1–C2)**
-  - **🌐 NGSL + NAWL + BSL (~5.000+ Wörter, Frequenz-Mapping A1–C2)**
-  - Jeweils über GitHub Raw + jsDelivr CDN-Mirror **inkl. automatischer EN–DE-Wörterbuch-Zuordnung**
-- **Volle Stufengröße ziehbar (z. B. 1.500+ Wörter pro Niveau):** Sobald ein Vollkatalog per 1-Klick aktiv ist, zeigt jede Niveau-Karte die echte Gesamtmenge (z. B. ~1.500 bei Kelly) und lädt per **`＋ Komplette Stufe (1.500)`** alle Wörter dieses Lernniveaus in einem Rutsch.
-- **Parser- & Performance-Fixes:** Korrekte Erkennung der Kotoshu-Kelly-Struktur (`full_list`), exakte Spaltenerkennung ohne Fehltreffer, blitzschnelle O(1)-Ablenker-Auswahl für 9.500-Wörter-Decks und robustere IndexedDB-Synchronisation.
+## Neu in v5
+- **Komplett neues Design in `style.css` (`index.html` lädt `?v=5`):**
+  - **Spielerische Haptik (1-2-3-4-Player-Vibe):** Fühlbare 3D-Push-Buttons mit Kante & Druck-Animation, abgerundete Quiz-Kacheln, Arcade-CEFR-Würfel, Stage-Leiter (A1–C2) & leuchtende SRS-Pips.
+  - **Cinematic Stage (Streaming-Vibe):** Dunkler, atmosphärischer Hero-Banner fürs Sprachniveau mit Lichtakzenten, leuchtenden Fortschrittsbalken, schwebenden Karten beim Hover und tiefem Obsidian-Petrol-Dark-Mode.
+  - **Klare Feed-Ruhe (Social-Feed-Vibe):** Milchglas-Header, schnelle mobile Tab-Leiste mit Verlaufs-Indikator, viel Weißraum und gestochen scharfe Lesbarkeit.
+  - **Eigenständige Farbpalette:** **Jade-Petrol** (`#0e7c7b` / `#2dd4bf`), **Terrakotta-Koralle** (`#d96236` / `#fb8c5b`), **Moos-Smaragd** und **Beeren-Pflaume** – bewusst ohne typische Markenfarben.
+- **Null Risiko für Bugs:** Alle JavaScript-Module (`app.js`, `catalog.js`, `storage.js` usw.) bleiben unverändert auf dem stabilen v4-Stand.
 
 ## Update auf GitHub Pages einspielen
-Öffne dein Repository auf GitHub → **Add file → Upload files**, wähle alle **17 Dateien** aus `fluencyloop-v4-ohne-unterordner.zip` aus und speichere mit **Commit changes**. Nach ~60 Sekunden neu laden (`?v=4` umgeht den Browser-Cache automatisch).
+- **Wenn v4 schon auf GitHub liegt:** Es reicht, aus dem ZIP nur die **2 Dateien `style.css` und `index.html`** hochzuladen → **Commit changes**.
+- **Bei Neu-Upload:** Einfach alle 17 Dateien aus `fluencyloop-v5-ohne-unterordner.zip` gemeinsam hochladen.
