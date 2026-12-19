@@ -1,30 +1,31 @@
-import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=4";
+import { LEVELS, DAY_MS, uid, showToast, downloadFile, normalizeText, sentenceSimilarity } from "./utils.js?v=7";
 import {
   loadContainer, loadContainerAsync, saveContainer, saveStateToSlot, loadSlotAsActive,
   createCustomSlot, deleteOrClearSlot, renameSlot, migrateLegacyState,
-  scanLegacyLocalStorage, DEFAULT_EVP_TARGETS
-} from "./storage.js?v=4";
-import { speakText, startRecognition } from "./speech.js?v=4";
+  scanLegacyLocalStorage, inspectAndImportBackup, DEFAULT_EVP_TARGETS
+} from "./storage.js?v=7";
+import { speakText, stopSpeaking, startRecognition, playSfx } from "./speech.js?v=7";
 import {
   getAllCatalogWords, addWordToActive, archiveWord, unarchiveWord,
   pullWordsFromPool
-} from "./srs.js?v=4";
-import { evaluateProfile, updateStreak } from "./scoring.js?v=4";
+} from "./srs.js?v=7";
+import { evaluateProfile, updateStreak } from "./scoring.js?v=7";
 import {
   buildAdaptiveSession, buildVocabModeSession, buildGrammarSession,
   evaluateTaskAnswer
-} from "./session.js?v=4";
-import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=4";
-import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=4";
-import { DEFAULT_NGSL_BANDS, fetchOnlineCatalogBundle, fetchOnlineDictionary, parseDictionaryText, parseCatalogFiles, activateCatalogPath, enrichActiveCatalogWithDict, resetToStarterCatalog } from "./catalog.js?v=4";
+} from "./session.js?v=7";
+import { startDialogState, sendDialogMessage, evaluateAndFinishDialog } from "./dialog.js?v=7";
+import { SAMPLE_CSV, parseImportText, commitImportedWords } from "./importer.js?v=7";
+import { DEFAULT_NGSL_BANDS, fetchOnlineCatalogBundle, fetchOnlineDictionary, parseDictionaryText, parseCatalogFiles, activateCatalogPath, enrichActiveCatalogWithDict, resetToStarterCatalog } from "./catalog.js?v=7";
 import {
   renderDashboard, renderLearnView, renderVocabView, renderGrammarView,
   renderDialogView, renderSettingsView, renderSlotsModal, renderImportModal, renderCatalogModal
-} from "./views.js?v=4";
+} from "./views.js?v=7";
 
 const app = {
   baseVocab: [],
   grammarData: { clusters: [], topics: [] },
+  grammarExtra: {},
   scenarios: { dialogs: [], placement: [] },
   container: null,
   state: null,
@@ -36,6 +37,8 @@ const app = {
   modal: null, // null | "slots" | "import"
   lastImportedWords: [],
   ui: {
+    dashboardDetailsOpen: false,
+    vocabLevelsOpen: true,
     vocabSubtab: "active",
     vocabSearch: "",
     vocabLevel: "ALL",
@@ -52,6 +55,9 @@ const app = {
     importPreview: [],
     importOnlyMissing: false,
     aiGeneratingLevel: null,
+    aiGrammarTopic: null,
+    slotImportStatus: "",
+    slotImportError: false,
     catalogSelectedPath: "kelly",
     catalogLoadingMsg: "",
     catalogErrorMsg: "",
@@ -63,15 +69,57 @@ const app = {
   }
 };
 
+const SOUND_ON_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>';
+const SOUND_OFF_SVG = '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><line x1="23" y1="9" x2="17" y2="15"/><line x1="17" y1="9" x2="23" y2="15"/></svg>';
+
+function launchConfetti(count = 26) {
+  const layer = document.getElementById("confetti-layer");
+  if (!layer) return;
+  const colors = ["#0f8a83", "#2dd4bf", "#e06338", "#fbbf24", "#10b981", "#c084fc", "#f472b6"];
+  for (let i = 0; i < count; i++) {
+    const el = document.createElement("span");
+    el.className = "confetti-piece";
+    el.style.left = `${Math.random() * 96 + 2}%`;
+    el.style.background = colors[i % colors.length];
+    el.style.animationDelay = `${(Math.random() * 0.35).toFixed(2)}s`;
+    el.style.transform = `rotate(${Math.floor(Math.random() * 360)}deg)`;
+    layer.appendChild(el);
+    setTimeout(() => el.remove(), 1850);
+  }
+}
+
+const SUN_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>';
+const MOON_SVG = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>';
+
+function haptic(pattern = 10) {
+  try {
+    if (typeof navigator !== "undefined" && typeof navigator.vibrate === "function") {
+      navigator.vibrate(pattern);
+    }
+  } catch { /* ignore on unsupported platforms */ }
+}
+
 function applyThemeAndHeader() {
-  document.documentElement.setAttribute("data-theme", app.state.theme === "dark" ? "dark" : "light");
+  const isDark = app.state.theme === "dark";
+  document.documentElement.setAttribute("data-theme", isDark ? "dark" : "light");
   const themeBtn = document.getElementById("btn-theme");
-  if (themeBtn) themeBtn.textContent = app.state.theme === "dark" ? "☀️" : "🌙";
+  if (themeBtn) themeBtn.innerHTML = isDark ? SUN_SVG : MOON_SVG;
   const speedBtn = document.getElementById("btn-speed");
-  if (speedBtn) speedBtn.textContent = `🔊 ${app.state.speechRate}x`;
-  document.querySelectorAll(".tab-btn").forEach((b) => {
+  if (speedBtn) speedBtn.textContent = `${app.state.speechRate}x`;
+  const soundBtn = document.getElementById("btn-sound");
+  if (soundBtn) {
+    const sOn = app.state.soundEnabled !== false;
+    soundBtn.innerHTML = sOn ? SOUND_ON_SVG : SOUND_OFF_SVG;
+    soundBtn.classList.toggle("active", sOn);
+  }
+  document.querySelectorAll(".nav-pill, .dock-item, .nav-settings-btn, .tab-btn").forEach((b) => {
     b.classList.toggle("active", b.dataset.tab === app.tab);
   });
+  const inFocus = app.tab === "learn" && Boolean(
+    (app.session && app.session.active && !app.session.finished) ||
+    (app.placement && app.placement.active && !app.placement.finished)
+  );
+  document.body.classList.toggle("focus-mode", inFocus);
 }
 
 function persist() {
@@ -99,7 +147,7 @@ function startSessionTimer() {
       if (el) {
         const mm = String(Math.floor(app.session.secondsLeft / 60)).padStart(2, "0");
         const ss = String(app.session.secondsLeft % 60).padStart(2, "0");
-        el.textContent = `⏱ ${mm}:${ss}`;
+        el.textContent = `${mm}:${ss}`;
       }
     } else {
       finishActiveSession();
@@ -120,6 +168,11 @@ function finishActiveSession() {
   });
   if (app.state.sessionHistory.length > 50) app.state.sessionHistory = app.state.sessionHistory.slice(-50);
   persist();
+  const sOn = app.state.soundEnabled !== false;
+  if (app.session.results.length > 0) {
+    playSfx("finish", 1, sOn);
+    if (okCount / app.session.results.length >= 0.7) launchConfetti(32);
+  }
   render();
 }
 
@@ -166,6 +219,7 @@ function evaluatePlacementAnswer(userAnswer) {
   }
   pl.answered = true;
   pl.lastResult = { ok, userAnswer: String(userAnswer || "") };
+  haptic(ok ? [12, 30, 18] : [38]);
   pl.records.push({ level: q.level, ok });
   // Also log to 90-day answer log
   app.state.answerLog.push({ ts: Date.now(), level: q.level, area: q.kind === "translate" ? "translation" : "grammar", correct: ok });
@@ -247,7 +301,7 @@ function renderModal() {
   }
   backdrop.classList.remove("hidden");
   if (app.modal === "slots") {
-    content.innerHTML = renderSlotsModal({ container: app.container, legacyFound: scanLegacyLocalStorage() });
+    content.innerHTML = renderSlotsModal({ container: app.container, legacyFound: scanLegacyLocalStorage(), ui: app.ui });
   } else if (app.modal === "import") {
     content.innerHTML = renderImportModal({ ui: app.ui });
     wireDropzone();
@@ -357,6 +411,7 @@ function render() {
     state: app.state,
     baseVocab: app.baseVocab,
     grammarData: app.grammarData,
+    grammarExtra: app.grammarExtra,
     scenarios: app.scenarios,
     session: app.session,
     placement: app.placement,
@@ -382,7 +437,19 @@ function render() {
 async function handleAction(action, el) {
   switch (action) {
     case "nav":
+      haptic(8);
       app.tab = el.dataset.tab || "dashboard";
+      window.scrollTo({ top: 0, behavior: "instant" });
+      render();
+      break;
+    case "toggle-dashboard-details":
+      haptic(8);
+      app.ui.dashboardDetailsOpen = !app.ui.dashboardDetailsOpen;
+      render();
+      break;
+    case "toggle-vocab-levels":
+      haptic(8);
+      app.ui.vocabLevelsOpen = app.ui.vocabLevelsOpen === false;
       render();
       break;
     case "toggle-theme":
@@ -399,9 +466,31 @@ async function handleAction(action, el) {
       showToast(`Vorlese-Tempo: ${next}x`);
       break;
     }
-    case "speak":
-      speakText(el.dataset.text || "", app.state.speechRate);
+    case "toggle-sound":
+      app.state.soundEnabled = app.state.soundEnabled === false;
+      persist();
+      applyThemeAndHeader();
+      if (app.state.soundEnabled) playSfx("ok", 1, true);
+      showToast(app.state.soundEnabled ? "Arcade-Sounds eingeschaltet." : "Arcade-Sounds stummgeschaltet.");
       break;
+    case "set-daily-goal":
+      app.state.dailyGoal = Math.max(5, Number(el.dataset.goal) || 15);
+      persist();
+      render();
+      showToast(`Tagesziel auf ${app.state.dailyGoal} Aufgaben gesetzt.`);
+      break;
+    case "speak": {
+      if (el.classList.contains("is-speaking")) {
+        stopSpeaking();
+        break;
+      }
+      const txt = el.dataset.text || "";
+      speakText(txt, app.state.speechRate, "en-US", {
+        btnEl: el,
+        onError: (msg) => showToast(msg)
+      });
+      break;
+    }
     case "set-duration":
       app.state.sessionMinutes = Number(el.dataset.min) || 10;
       persist();
@@ -419,14 +508,35 @@ async function handleAction(action, el) {
       launchSession(buildVocabModeSession(app.baseVocab, app.state, "filtered", list, app.state.sessionMinutes));
       break;
     }
-    case "answer-session-mc":
-      evaluateTaskAnswer(app.session, app.state, el.dataset.opt || "");
+    case "answer-session-mc": {
+      const r = evaluateTaskAnswer(app.session, app.state, el.dataset.opt || "");
+      const sOn = app.state.soundEnabled !== false;
+      let combo = 0;
+      for (let i = app.session.results.length - 1; i >= 0; i--) { if (app.session.results[i].ok) combo++; else break; }
+      haptic(r && r.ok ? [12, 30, 18] : [38]);
+      if (r && r.ok) {
+        playSfx(combo >= 3 ? "combo" : "ok", combo, sOn);
+        if (combo === 3 || combo === 5 || combo === 8) launchConfetti(22);
+      } else {
+        playSfx("wrong", 1, sOn);
+      }
       persist();
       render();
       break;
+    }
     case "submit-session-text": {
       const inp = document.getElementById("session-text-input");
-      evaluateTaskAnswer(app.session, app.state, inp ? inp.value : "");
+      const r = evaluateTaskAnswer(app.session, app.state, inp ? inp.value : "");
+      const sOn = app.state.soundEnabled !== false;
+      let combo = 0;
+      for (let i = app.session.results.length - 1; i >= 0; i--) { if (app.session.results[i].ok) combo++; else break; }
+      haptic(r && r.ok ? [12, 30, 18] : [38]);
+      if (r && r.ok) {
+        playSfx(combo >= 3 ? "combo" : "ok", combo, sOn);
+        if (combo === 3 || combo === 5 || combo === 8) launchConfetti(22);
+      } else {
+        playSfx("wrong", 1, sOn);
+      }
       persist();
       render();
       break;
@@ -642,6 +752,108 @@ async function handleAction(action, el) {
     case "start-grammar-blind":
       launchSession(buildGrammarSession(app.grammarData, app.state, { blindMode: el.dataset.mode || "weak" }));
       break;
+    case "load-extra-grammar-topic": {
+      const tid = el.dataset.id;
+      const pack = app.grammarExtra?.[tid] || [];
+      if (!pack.length) { showToast("Keine weiteren Extra-Übungen im Paket."); break; }
+      if (!app.state.extraGrammar) app.state.extraGrammar = {};
+      const cur = Array.isArray(app.state.extraGrammar[tid]) ? app.state.extraGrammar[tid] : [];
+      const existingQs = new Set(cur.map((e) => e.q));
+      const toAdd = pack.filter((e) => !existingQs.has(e.q));
+      app.state.extraGrammar[tid] = [...cur, ...toAdd];
+      persist();
+      playSfx("ok", 2, app.state.soundEnabled !== false);
+      render();
+      showToast(`＋${toAdd.length} Extra-Übungen geladen – direkt bereit zum Üben!`);
+      break;
+    }
+    case "load-extra-grammar-weak": {
+      if (!app.state.extraGrammar) app.state.extraGrammar = {};
+      let addedTotal = 0;
+      for (const t of app.grammarData.topics) {
+        const s = app.state.grammarStats?.[t.id];
+        if (!s || (!s.wrong && s.correct >= s.attempts)) continue;
+        const pack = app.grammarExtra?.[t.id] || [];
+        const cur = Array.isArray(app.state.extraGrammar[t.id]) ? app.state.extraGrammar[t.id] : [];
+        const existingQs = new Set(cur.map((e) => e.q));
+        const toAdd = pack.filter((e) => !existingQs.has(e.q));
+        if (toAdd.length) {
+          app.state.extraGrammar[t.id] = [...cur, ...toAdd];
+          addedTotal += toAdd.length;
+        }
+      }
+      persist();
+      playSfx("combo", 3, app.state.soundEnabled !== false);
+      render();
+      showToast(`＋${addedTotal} Extra-Übungen für deine Fehler-Themen geladen!`);
+      break;
+    }
+    case "load-extra-grammar-all": {
+      if (!app.state.extraGrammar) app.state.extraGrammar = {};
+      let addedTotal = 0;
+      for (const [tid, pack] of Object.entries(app.grammarExtra || {})) {
+        const cur = Array.isArray(app.state.extraGrammar[tid]) ? app.state.extraGrammar[tid] : [];
+        const existingQs = new Set(cur.map((e) => e.q));
+        const toAdd = (pack || []).filter((e) => !existingQs.has(e.q));
+        if (toAdd.length) {
+          app.state.extraGrammar[tid] = [...cur, ...toAdd];
+          addedTotal += toAdd.length;
+        }
+      }
+      persist();
+      playSfx("combo", 3, app.state.soundEnabled !== false);
+      render();
+      showToast(`＋${addedTotal} Extra-Übungen für alle 22 Themen freigeschaltet!`);
+      break;
+    }
+    case "ai-extra-grammar": {
+      const tid = el.dataset.id;
+      const topic = app.grammarData.topics.find((t) => t.id === tid);
+      if (!topic || !app.state.ai?.apiKey || app.ui.aiGrammarTopic) break;
+      app.ui.aiGrammarTopic = tid;
+      render();
+      try {
+        const prompt = `Create 5 fresh English grammar exercises for German learners on topic "${topic.title}" (CEFR ${topic.level}). Rule: ${topic.rule}. Return ONLY a valid JSON array of 5 objects. Each object has either {"kind":"mc","q":"...___...","opts":["a","b","c","d"],"ans":"...","exp":"short German explanation"} or {"kind":"gap","q":"...___ (verb)...","ans":["..."],"exp":"short German explanation"}. No markdown fences.`;
+        let rawReply = "";
+        if (app.state.ai.provider === "openai") {
+          const res = await fetch("https://api.openai.com/v1/chat/completions", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", Authorization: `Bearer ${app.state.ai.apiKey.trim()}` },
+            body: JSON.stringify({ model: app.state.ai.model || "gpt-4o-mini", messages: [{ role: "user", content: prompt }], temperature: 0.7 })
+          });
+          if (!res.ok) throw new Error(`OpenAI HTTP ${res.status}`);
+          const d = await res.json();
+          rawReply = d.choices?.[0]?.message?.content || "";
+        } else {
+          const model = app.state.ai.model || "gemini-2.5-flash";
+          const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(app.state.ai.apiKey.trim())}`;
+          const res = await fetch(url, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ contents: [{ role: "user", parts: [{ text: prompt }] }] })
+          });
+          if (!res.ok) throw new Error(`Gemini HTTP ${res.status}`);
+          const d = await res.json();
+          rawReply = d.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        }
+        const cleaned = rawReply.replace(/```json|```/gi, "").trim();
+        const sIdx = cleaned.indexOf("["), eIdx = cleaned.lastIndexOf("]");
+        if (sIdx < 0 || eIdx < 0) throw new Error("Kein gültiges JSON-Array erhalten.");
+        const arr = JSON.parse(cleaned.slice(sIdx, eIdx + 1));
+        const valid = arr.filter((x) => x && x.q && x.ans && (x.kind === "gap" || (Array.isArray(x.opts) && x.opts.length >= 2)));
+        if (!app.state.extraGrammar) app.state.extraGrammar = {};
+        const cur = Array.isArray(app.state.extraGrammar[tid]) ? app.state.extraGrammar[tid] : [];
+        app.state.extraGrammar[tid] = [...cur, ...valid];
+        persist();
+        showToast(`✨ ${valid.length} neue KI-Übungen für "${topic.title}" ergänzt!`);
+      } catch (err) {
+        showToast("KI-Übungen fehlgeschlagen: " + (err?.message || String(err)));
+      } finally {
+        app.ui.aiGrammarTopic = null;
+        render();
+      }
+      break;
+    }
 
     // Dialog actions
     case "start-dialog": {
@@ -700,7 +912,7 @@ async function handleAction(action, el) {
     case "save-evp-targets": {
       for (const l of LEVELS) {
         const val = Number(document.getElementById(`evp-target-${l}`)?.value);
-        if (val >= 50) app.state.evpTargets[l] = val;
+        if (val >= 1) app.state.evpTargets[l] = val;
       }
       persist();
       showToast("EVP-Zielgrößen gespeichert.");
@@ -742,6 +954,8 @@ async function handleAction(action, el) {
 
     // Slots Modal
     case "open-slots":
+      app.ui.slotImportStatus = "";
+      app.ui.slotImportError = false;
       app.modal = "slots";
       renderModal();
       break;
@@ -761,7 +975,7 @@ async function handleAction(action, el) {
       renderModal();
       break;
     case "slot-load": {
-      const loaded = loadSlotAsActive(app.container, el.dataset.id);
+      const loaded = loadSlotAsActive(app.container, el.dataset.id, app.baseVocab);
       if (loaded) {
         stopSessionTimer();
         app.session = null;
@@ -802,25 +1016,62 @@ async function handleAction(action, el) {
       renderModal();
       break;
     }
-    case "slot-import-json": {
-      const fileIn = document.getElementById("slot-json-file");
+    case "slot-import-json":
+    case "slot-import-paste": {
       const targetSlot = document.getElementById("import-slot-target")?.value || app.container.activeSlotId;
-      const file = fileIn?.files?.[0];
-      if (!file) { showToast("Bitte zuerst eine JSON-Datei wählen."); return; }
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      const migrated = migrateLegacyState(parsed, app.container.slots[targetSlot]?.name || "Import");
-      saveStateToSlot(app.container, targetSlot, migrated);
-      if (targetSlot === app.container.activeSlotId) app.state = app.container.slots[targetSlot].state;
-      showToast(`JSON-Stand erfolgreich migriert (${Object.keys(migrated.vocabProgress).length} Wörter).`);
-      render();
+      const activateAfter = document.getElementById("slot-import-activate")?.checked !== false;
+      const restoreAllSlots = Boolean(document.getElementById("slot-import-all")?.checked);
+      app.ui.slotImportStatus = "";
+      app.ui.slotImportError = false;
+      try {
+        let rawText = "";
+        if (action === "slot-import-paste") {
+          rawText = document.getElementById("slot-json-paste")?.value || "";
+          if (!rawText.trim()) throw new Error("Bitte zuerst JSON-Text ins Feld einfügen.");
+        } else {
+          const fileIn = document.getElementById("slot-json-file");
+          const file = fileIn?.files?.[0];
+          if (!file) throw new Error("Bitte zuerst eine JSON-Datei über „Datei auswählen“ aussuchen.");
+          rawText = await file.text();
+        }
+        const res = inspectAndImportBackup({
+          rawText,
+          container: app.container,
+          targetSlotId: targetSlot,
+          baseVocab: app.baseVocab,
+          activateAfter,
+          restoreAllSlots
+        });
+        if (activateAfter || targetSlot === app.container.activeSlotId) {
+          stopSessionTimer();
+          app.session = null;
+          app.placement = null;
+          app.dialog = null;
+          app.state = res.activeState;
+        }
+        const msg = res.mode === "multi"
+          ? `✓ ${res.slotsImported} Slots wiederhergestellt (${res.wordCount.toLocaleString("de-DE")} Wörter im aktiven Slot).`
+          : `✓ Stand erfolgreich geladen & migriert (${res.wordCount.toLocaleString("de-DE")} Wörter${res.customCount ? `, ${res.customCount} eigene` : ""}).`;
+        app.ui.slotImportStatus = msg;
+        app.ui.slotImportError = false;
+        playSfx("ok", 2, app.state.soundEnabled !== false);
+        showToast(msg);
+        render();
+      } catch (err) {
+        const msg = "Laden fehlgeschlagen: " + (err?.message || String(err));
+        app.ui.slotImportStatus = msg;
+        app.ui.slotImportError = true;
+        playSfx("wrong", 1, app.state.soundEnabled !== false);
+        showToast(msg);
+        renderModal();
+      }
       break;
     }
     case "slot-migrate-legacy": {
       const key = el.dataset.key;
       const found = scanLegacyLocalStorage().find((x) => x.key === key);
       if (!found) return;
-      const migrated = migrateLegacyState(found.data, app.container.slots[app.container.activeSlotId].name);
+      const migrated = migrateLegacyState(found.data, app.container.slots[app.container.activeSlotId].name, app.baseVocab);
       app.state = migrated;
       persist();
       showToast(`Alter Stand "${key}" erfolgreich migriert.`);
@@ -1026,6 +1277,12 @@ function bindEvents() {
     const target = ev.target.closest("[data-action]");
     if (!target) return;
     if (target.dataset.action === "close-modal-backdrop" && ev.target !== target) return;
+    if (target.classList.contains("btn") || target.classList.contains("pill") || target.classList.contains("seg-btn")) {
+      haptic(8);
+      if (target.dataset.action !== "speak" && target.dataset.action !== "answer-session-mc" && target.dataset.action !== "submit-session-text") {
+        playSfx("tap", 1, app.state?.soundEnabled !== false);
+      }
+    }
     handleAction(target.dataset.action, target);
   });
 
@@ -1097,11 +1354,12 @@ function bindEvents() {
 }
 
 async function boot() {
-  const [loadedContainer, vocabRes, grammarRes, scenRes] = await Promise.all([
+  const [loadedContainer, vocabRes, grammarRes, scenRes, extraGramRes] = await Promise.all([
     loadContainerAsync(),
-    fetch("./vocab.json?v=4"),
-    fetch("./grammar.json?v=4"),
-    fetch("./scenarios.json?v=4")
+    fetch("./vocab.json?v=7"),
+    fetch("./grammar.json?v=7"),
+    fetch("./scenarios.json?v=7"),
+    fetch("./grammar_extra.json?v=7").catch(() => null)
   ]);
   app.container = loadedContainer;
   app.state = app.container.slots[app.container.activeSlotId].state;
@@ -1112,6 +1370,9 @@ async function boot() {
   app.baseVocab = await vocabRes.json();
   app.grammarData = await grammarRes.json();
   app.scenarios = await scenRes.json();
+  if (extraGramRes && extraGramRes.ok) {
+    try { app.grammarExtra = await extraGramRes.json(); } catch { app.grammarExtra = {}; }
+  }
 
   // Starter convenience: if brand new profile has 0 words, pull 10 A1 words so user can start right away
   if (Object.keys(app.state.vocabProgress).length === 0 && (app.state.answerLog || []).length === 0) {

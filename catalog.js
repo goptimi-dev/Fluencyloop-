@@ -1,5 +1,5 @@
-import { LEVELS, LEVEL_INDEX, normalizeText } from "./utils.js?v=4";
-import { createCustomSlot, DEFAULT_EVP_TARGETS } from "./storage.js?v=4";
+import { LEVELS, LEVEL_INDEX, normalizeText } from "./utils.js?v=7";
+import { createCustomSlot, DEFAULT_EVP_TARGETS } from "./storage.js?v=7";
 
 export const CATALOG_PATHS = {
   starter: {

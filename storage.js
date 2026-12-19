@@ -1,4 +1,4 @@
-import { LEVELS, uid, fmtTime } from "./utils.js?v=4";
+import { LEVELS, uid, fmtTime, normalizeText } from "./utils.js?v=7";
 
 const STORE_KEY = "fluencyloop_modular_v1";
 const IDB_NAME = "FluencyLoopStoreV2";
@@ -7,8 +7,9 @@ const IDB_KEY = "container";
 
 const LEGACY_KEYS = [
   "fluencyloop_slots_v1", "fluencyloop_master_v9", "fluencyloop_master_v8",
-  "fluencyloop_master_v7", "fluencyloop_v5", "fluencyloop_v4", "fluencyloop_v3",
-  "fluencyloop_v2", "fluencyloop_v1", "fluencyloop_state", "fluencyloop_data"
+  "fluencyloop_master_v7", "fluencyloop_master_v6", "fluencyloop_v5",
+  "fluencyloop_v4", "fluencyloop_v3", "fluencyloop_v2", "fluencyloop_v1",
+  "fluencyloop_state", "fluencyloop_data", "fluencyloop"
 ];
 
 export const DEFAULT_EVP_TARGETS = { A1: 600, A2: 900, B1: 1500, B2: 2500, C1: 2500, C2: 3500 };
@@ -28,11 +29,13 @@ const SafeStorage = {
       memoryFallback[key] = val;
       return false;
     }
+  },
+  allKeys() {
+    try { return Object.keys(window.localStorage); } catch { return Object.keys(memoryFallback); }
   }
 };
 
-// Lightweight IndexedDB helper with strict timeout so it NEVER hangs on mobile WebViews
-function openIDB(timeoutMs = 500) {
+function openIDB(timeoutMs = 800) {
   return new Promise((resolve) => {
     if (typeof window === "undefined" || !("indexedDB" in window)) return resolve(null);
     let settled = false;
@@ -54,7 +57,7 @@ function openIDB(timeoutMs = 500) {
   });
 }
 
-async function idbGet(timeoutMs = 500) {
+async function idbGet(timeoutMs = 1500) {
   const db = await openIDB(timeoutMs);
   if (!db) return null;
   return new Promise((resolve) => {
@@ -73,7 +76,7 @@ async function idbGet(timeoutMs = 500) {
   });
 }
 
-async function idbSet(value, timeoutMs = 1500) {
+async function idbSet(value, timeoutMs = 2000) {
   const db = await openIDB(timeoutMs);
   if (!db) return false;
   return new Promise((resolve) => {
@@ -92,7 +95,6 @@ async function idbSet(value, timeoutMs = 1500) {
   });
 }
 
-// Compact encoding for vocabProgress so even 15,000+ words take minimal space in localStorage
 function packVocabProgress(vp) {
   const out = {};
   for (const [id, p] of Object.entries(vp || {})) {
@@ -126,13 +128,13 @@ function unpackVocabProgress(vp) {
       };
     } else if (v && typeof v === "object") {
       out[id] = {
-        stage: Number(v.stage ?? v.box ?? v.reps ?? 0),
-        nextDue: Number(v.nextDue ?? v.due ?? Date.now()),
-        reviews: Number(v.reviews ?? v.attempts ?? 0),
-        correct: Number(v.correct ?? 0),
-        wrong: Number(v.wrong ?? 0),
-        archived: Boolean(v.archived),
-        addedAt: Number(v.addedAt ?? Date.now())
+        stage: Number(v.stage ?? v.box ?? v.reps ?? v.level ?? 0),
+        nextDue: Number(v.nextDue ?? v.due ?? v.nextReview ?? Date.now()),
+        reviews: Number(v.reviews ?? v.attempts ?? v.seen ?? 0),
+        correct: Number(v.correct ?? v.hits ?? 0),
+        wrong: Number(v.wrong ?? v.misses ?? 0),
+        archived: Boolean(v.archived || v.isArchived),
+        addedAt: Number(v.addedAt ?? v.createdAt ?? Date.now())
       };
     }
   }
@@ -172,7 +174,6 @@ function unpackWordEntry(x) {
   };
 }
 
-// Deduplicate customWords and external catalogWords across all slots when serializing
 function buildPackedPayload(container) {
   const sharedMap = new Map();
   for (const w of (container.sharedCustomWords || [])) {
@@ -210,7 +211,7 @@ function buildPackedPayload(container) {
     };
   }
   return {
-    version: 3,
+    version: 4,
     savedAt: Date.now(),
     activeSlotId: container.activeSlotId,
     sharedCustomWords: Array.from(sharedMap.values()).map(packWordEntry),
@@ -231,20 +232,27 @@ function hydrateContainer(raw) {
   }
 
   const out = {
-    version: 3,
+    version: 4,
     savedAt: Number(raw.savedAt) || Date.now(),
     activeSlotId: raw.activeSlotId || "slot_1",
     sharedCustomWords: sharedWords,
     slots: {}
   };
 
-  for (const [sid, slot] of Object.entries(raw.slots)) {
-    if (!slot) continue;
-    if (!slot.state) {
-      out.slots[sid] = { ...slot, state: null };
+  // Support both object-keyed slots AND legacy array-based slots
+  const entries = Array.isArray(raw.slots)
+    ? raw.slots.map((s, i) => [s?.id || `slot_${i + 1}`, s])
+    : Object.entries(raw.slots);
+
+  for (const [sid, slot] of entries) {
+    if (!slot || typeof slot !== "object") continue;
+    const realId = slot.id || sid;
+    const rawState = slot.state || slot.data || null;
+    if (!rawState) {
+      out.slots[realId] = { id: realId, name: slot.name || realId, fixed: Boolean(slot.fixed), updatedAt: slot.updatedAt || null, state: null };
       continue;
     }
-    const st = { ...slot.state };
+    const st = { ...rawState };
     if (st.__packedVp) {
       st.vocabProgress = unpackVocabProgress(st.vocabProgress);
       delete st.__packedVp;
@@ -261,17 +269,23 @@ function hydrateContainer(raw) {
       st.catalogWords = unpackedCatalogs[st.catalogKey];
     }
     delete st.catalogKey;
-    out.slots[sid] = { ...slot, state: migrateLegacyState(st, slot.name) };
+    out.slots[realId] = {
+      id: realId,
+      name: slot.name || st.profileName || realId,
+      fixed: Boolean(slot.fixed),
+      updatedAt: Number(slot.updatedAt) || Number(st.updatedAt) || Date.now(),
+      state: migrateLegacyState(st, slot.name || realId)
+    };
   }
 
-  // Ensure the 3 fixed slots always exist
   if (!out.slots.slot_1) out.slots.slot_1 = { id: "slot_1", name: "Slot 1: Hauptprofil", fixed: true, updatedAt: Date.now(), state: createEmptyProfile("Slot 1: Hauptprofil") };
   if (!out.slots.slot_2) out.slots.slot_2 = { id: "slot_2", name: "Slot 2: Zwischenstand A", fixed: true, updatedAt: null, state: null };
   if (!out.slots.slot_3) out.slots.slot_3 = { id: "slot_3", name: "Slot 3: Zwischenstand B", fixed: true, updatedAt: null, state: null };
 
   if (!out.slots[out.activeSlotId] || !out.slots[out.activeSlotId].state) {
-    out.activeSlotId = "slot_1";
-    if (!out.slots.slot_1.state) out.slots.slot_1.state = createEmptyProfile("Slot 1: Hauptprofil");
+    const firstWithState = Object.values(out.slots).find((s) => s && s.state);
+    out.activeSlotId = firstWithState ? firstWithState.id : "slot_1";
+    if (!out.slots[out.activeSlotId].state) out.slots[out.activeSlotId].state = createEmptyProfile("Slot 1: Hauptprofil");
   }
   return out;
 }
@@ -282,14 +296,17 @@ export function getStorageBackendName() {
 
 export function createEmptyProfile(name = "Hauptprofil") {
   return {
-    schemaVersion: 3,
+    schemaVersion: 4,
     profileName: name,
     createdAt: Date.now(),
     updatedAt: Date.now(),
     theme: "light",
+    soundEnabled: true,
     speechRate: 1.0,
     sessionMinutes: 10,
     pullCount: 100,
+    dailyGoal: 15,
+    dailyStats: { day: new Date().toISOString().slice(0, 10), done: 0, xp: 0 },
     evpTargets: { ...DEFAULT_EVP_TARGETS },
     streak: { count: 0, lastDay: null },
     activeCatalogPath: "starter",
@@ -299,6 +316,7 @@ export function createEmptyProfile(name = "Hauptprofil") {
     vocabProgress: {},
     customWords: [],
     grammarStats: {},
+    extraGrammar: {},
     answerLog: [],
     placementTests: [],
     conversations: [],
@@ -307,22 +325,67 @@ export function createEmptyProfile(name = "Hauptprofil") {
   };
 }
 
-export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
-  if (!raw || typeof raw !== "object") return createEmptyProfile(fallbackName);
+// Re-link legacy word progress entries onto current catalog when IDs changed between old single-file & modular versions
+function relinkLegacyVocab(state, baseVocab) {
+  if (!Array.isArray(baseVocab) || !baseVocab.length) return state;
+  const knownIds = new Set();
+  const byEn = new Map();
+  const activeBase = (state.catalogReplaceBase && state.catalogWords.length) ? state.catalogWords : baseVocab;
+  for (const w of activeBase) {
+    knownIds.add(w.id);
+    byEn.set(normalizeText(w.en), w.id);
+  }
+  for (const w of (state.customWords || [])) {
+    knownIds.add(w.id);
+    byEn.set(normalizeText(w.en), w.id);
+  }
+  const remapped = {};
+  for (const [id, prog] of Object.entries(state.vocabProgress || {})) {
+    if (knownIds.has(id)) {
+      remapped[id] = prog;
+    } else {
+      // Check if the old key itself was an English word or matches an embedded lemma
+      const hitId = byEn.get(normalizeText(id));
+      if (hitId) remapped[hitId] = prog;
+      else remapped[id] = prog; // preserve untouched rather than dropping
+    }
+  }
+  state.vocabProgress = remapped;
+  return state;
+}
+
+export function migrateLegacyState(rawInput, fallbackName = "Importierter Stand", baseVocab = null) {
+  if (!rawInput || typeof rawInput !== "object") return createEmptyProfile(fallbackName);
+
+  // Unwrap common legacy wrapper envelopes ({ state: ... }, { data: ... }, { profile: ... }, { backup: ... })
+  let raw = rawInput;
   if (raw.slots && typeof raw.slots === "object") {
     const hydrated = hydrateContainer(raw);
     if (hydrated && hydrated.slots[hydrated.activeSlotId]?.state) {
-      return hydrated.slots[hydrated.activeSlotId].state;
+      return relinkLegacyVocab(hydrated.slots[hydrated.activeSlotId].state, baseVocab);
     }
-    const first = Object.values(raw.slots).find((s) => s && s.state)?.state;
-    if (first) return migrateLegacyState(first, fallbackName);
+  }
+  if (!raw.vocabProgress && !raw.srs && !raw.savedWords && !raw.vocab && !raw.words) {
+    if (raw.state && typeof raw.state === "object") raw = raw.state;
+    else if (raw.data && typeof raw.data === "object") raw = raw.data;
+    else if (raw.profile && typeof raw.profile === "object") raw = raw.profile;
+    else if (raw.backup && typeof raw.backup === "object") raw = raw.backup;
   }
 
   const base = createEmptyProfile(raw.profileName || raw.name || fallbackName);
   base.theme = raw.theme === "dark" ? "dark" : "light";
+  base.soundEnabled = raw.soundEnabled !== false;
   base.speechRate = Number(raw.speechRate) || 1.0;
   base.sessionMinutes = [5, 10, 15, 30].includes(Number(raw.sessionMinutes)) ? Number(raw.sessionMinutes) : 10;
   base.pullCount = raw.pullCount === "all" ? "all" : (Number(raw.pullCount) || 100);
+  base.dailyGoal = Math.max(5, Number(raw.dailyGoal) || 15);
+  if (raw.dailyStats && typeof raw.dailyStats === "object") {
+    base.dailyStats = {
+      day: String(raw.dailyStats.day || new Date().toISOString().slice(0, 10)),
+      done: Number(raw.dailyStats.done) || 0,
+      xp: Number(raw.dailyStats.xp) || 0
+    };
+  }
 
   if (raw.evpTargets && typeof raw.evpTargets === "object") {
     for (const lvl of LEVELS) {
@@ -335,15 +398,73 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     base.streak = { count: Number(raw.streak.count) || 0, lastDay: raw.streak.lastDay || null };
   } else if (typeof raw.streak === "number") {
     base.streak = { count: raw.streak, lastDay: raw.lastStudyDay || null };
+  } else if (typeof raw.streakDays === "number") {
+    base.streak = { count: raw.streakDays, lastDay: raw.lastStudyDay || null };
   }
 
-  const vp = raw.vocabProgress || raw.srs || raw.savedWords || {};
+  // Extract customWords first so we can map legacy arrays with embedded words
+  const rawCustom = raw.customWords || raw.customVocab || [];
+  if (Array.isArray(rawCustom)) {
+    base.customWords = rawCustom.filter((w) => w && (w.en || w.english) && (w.de || w.german)).map((w) => ({
+      id: w.id || uid("cust"),
+      level: LEVELS.includes(w.level) ? w.level : "B1",
+      type: w.type === "idiom" ? "idiom" : "word",
+      en: String(w.en || w.english).trim(),
+      de: String(w.de || w.german).trim(),
+      ex: String(w.ex || w.example || "").trim(),
+      exDe: String(w.exDe || w.exampleDe || "").trim(),
+      collocation: String(w.collocation || ""),
+      register: String(w.register || "neutral"),
+      hook: String(w.hook || ""),
+      source: "custom"
+    }));
+  }
+
+  // Build lookup of current baseVocab by normalized English word for legacy array migration
+  const baseByEn = new Map();
+  if (Array.isArray(baseVocab)) {
+    for (const w of baseVocab) baseByEn.set(normalizeText(w.en), w.id);
+  }
+  const customByEn = new Map(base.customWords.map((w) => [normalizeText(w.en), w.id]));
+
+  const vp = raw.vocabProgress || raw.srs || raw.savedWords || raw.vocab || raw.words || raw.cards || raw.wordStats || {};
   if (Array.isArray(vp)) {
     for (const item of vp) {
-      if (!item || !item.id) continue;
-      base.vocabProgress[item.id] = {
+      if (!item || typeof item !== "object") continue;
+      let targetId = item.id;
+      const enVal = String(item.en || item.english || item.word || "").trim();
+      if (enVal) {
+        const key = normalizeText(enVal);
+        if (baseByEn.has(key)) {
+          targetId = baseByEn.get(key);
+        } else if (customByEn.has(key)) {
+          targetId = customByEn.get(key);
+        } else if (item.de || item.german || item.translation) {
+          // Preserve unknown legacy word as custom word so it never disappears!
+          const newId = item.id || uid("leg");
+          base.customWords.push({
+            id: newId,
+            level: LEVELS.includes(item.level) ? item.level : "B1",
+            type: item.type === "idiom" ? "idiom" : "word",
+            en: enVal,
+            de: String(item.de || item.german || item.translation).trim(),
+            ex: String(item.ex || item.example || "").trim(),
+            exDe: String(item.exDe || item.exampleDe || "").trim(),
+            collocation: String(item.collocation || ""),
+            register: String(item.register || "neutral"),
+            hook: String(item.hook || ""),
+            source: "custom"
+          });
+          customByEn.set(key, newId);
+          targetId = newId;
+        }
+      }
+      if (!targetId) continue;
+      const hasProgress = item.stage != null || item.box != null || item.reps != null || item.reviews != null || item.correct != null || item.archived || item.active !== false;
+      if (!hasProgress) continue;
+      base.vocabProgress[targetId] = {
         stage: Number(item.stage ?? item.box ?? item.reps ?? 0),
-        nextDue: Number(item.nextDue ?? item.due ?? Date.now()),
+        nextDue: Number(item.nextDue ?? item.due ?? item.nextReview ?? Date.now()),
         reviews: Number(item.reviews ?? item.attempts ?? 0),
         correct: Number(item.correct ?? 0),
         wrong: Number(item.wrong ?? 0),
@@ -355,8 +476,8 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     base.vocabProgress = unpackVocabProgress(vp);
   }
 
-  if (Array.isArray(raw.archivedVocab)) {
-    for (const id of raw.archivedVocab) {
+  if (Array.isArray(raw.archivedVocab || raw.archivedWords)) {
+    for (const id of (raw.archivedVocab || raw.archivedWords)) {
       if (!base.vocabProgress[id]) {
         base.vocabProgress[id] = { stage: 5, nextDue: Date.now(), reviews: 5, correct: 5, wrong: 0, archived: true, addedAt: Date.now() };
       } else {
@@ -365,31 +486,27 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     }
   }
 
-  if (Array.isArray(raw.customWords || raw.customVocab)) {
-    base.customWords = (raw.customWords || raw.customVocab).filter((w) => w && w.en && w.de).map((w) => ({
-      id: w.id || uid("cust"),
-      level: LEVELS.includes(w.level) ? w.level : "B1",
-      type: w.type === "idiom" ? "idiom" : "word",
-      en: String(w.en).trim(),
-      de: String(w.de).trim(),
-      ex: String(w.ex || "").trim(),
-      exDe: String(w.exDe || "").trim(),
-      collocation: String(w.collocation || ""),
-      register: String(w.register || "neutral"),
-      hook: String(w.hook || ""),
-      source: "custom"
-    }));
-  }
-
   if (raw.activeCatalogPath) base.activeCatalogPath = String(raw.activeCatalogPath);
   if (raw.activeCatalogName) base.activeCatalogName = String(raw.activeCatalogName);
   base.catalogReplaceBase = Boolean(raw.catalogReplaceBase);
   if (Array.isArray(raw.catalogWords)) base.catalogWords = raw.catalogWords.map(unpackWordEntry);
-  if (raw.grammarStats && typeof raw.grammarStats === "object") base.grammarStats = { ...raw.grammarStats };
-  if (Array.isArray(raw.answerLog)) base.answerLog = raw.answerLog.slice(-2000);
-  if (Array.isArray(raw.placementTests)) base.placementTests = raw.placementTests.slice(-40);
-  if (Array.isArray(raw.conversations)) base.conversations = raw.conversations.slice(-40);
+
+  const gStats = raw.grammarStats || raw.grammarProgress || raw.grammar || {};
+  if (gStats && typeof gStats === "object" && !Array.isArray(gStats)) {
+    base.grammarStats = { ...gStats };
+  }
+  if (raw.extraGrammar && typeof raw.extraGrammar === "object") {
+    base.extraGrammar = { ...raw.extraGrammar };
+  }
+
+  const aLog = raw.answerLog || raw.history || raw.log || [];
+  if (Array.isArray(aLog)) base.answerLog = aLog.slice(-2000);
+  const pTests = raw.placementTests || raw.placements || raw.tests || [];
+  if (Array.isArray(pTests)) base.placementTests = pTests.slice(-40);
+  const convs = raw.conversations || raw.dialogs || [];
+  if (Array.isArray(convs)) base.conversations = convs.slice(-40);
   if (Array.isArray(raw.sessionHistory)) base.sessionHistory = raw.sessionHistory.slice(-50);
+
   if (raw.ai && typeof raw.ai === "object") {
     base.ai = {
       provider: raw.ai.provider === "openai" ? "openai" : "gemini",
@@ -398,12 +515,78 @@ export function migrateLegacyState(raw, fallbackName = "Importierter Stand") {
     };
   }
   base.updatedAt = Date.now();
-  return base;
+  return relinkLegacyVocab(base, baseVocab);
+}
+
+// Universal JSON Backup Importer: handles single-slot, multi-slot ("alle-slots.json"), AND old single-file versions!
+export function inspectAndImportBackup({ rawText, container, targetSlotId, baseVocab, activateAfter = true, restoreAllSlots = false }) {
+  const cleanText = String(rawText || "").replace(/^\uFEFF/, "").trim();
+  if (!cleanText) throw new Error("Die Datei oder Eingabe ist leer.");
+  let parsed;
+  try {
+    parsed = JSON.parse(cleanText);
+  } catch (err) {
+    throw new Error("Ungültiges JSON-Format: " + (err?.message || "Datei konnte nicht gelesen werden."));
+  }
+  if (!parsed || typeof parsed !== "object") {
+    throw new Error("Die JSON-Datei enthält kein gültiges FluencyLoop-Objekt.");
+  }
+
+  // Case A: Full multi-slot container backup ("fluencyloop-alle-slots.json")
+  if (parsed.slots && typeof parsed.slots === "object") {
+    const hydrated = hydrateContainer(parsed);
+    if (!hydrated) throw new Error("Multi-Slot-Backup konnte nicht entpackt werden.");
+    if (restoreAllSlots) {
+      // Merge imported slots cleanly into container
+      for (const [sid, slot] of Object.entries(hydrated.slots)) {
+        if (!slot || !slot.state) continue;
+        slot.state = relinkLegacyVocab(slot.state, baseVocab);
+        container.slots[sid] = slot;
+      }
+      if (activateAfter && hydrated.activeSlotId && container.slots[hydrated.activeSlotId]?.state) {
+        container.activeSlotId = hydrated.activeSlotId;
+      }
+      saveContainer(container);
+      const activeSt = container.slots[container.activeSlotId].state;
+      return {
+        mode: "multi",
+        slotsImported: Object.values(hydrated.slots).filter((s) => s && s.state).length,
+        wordCount: Object.keys(activeSt.vocabProgress || {}).length,
+        activeState: activeSt
+      };
+    }
+    // Import active slot of the multi-slot file into targetSlotId
+    const srcSlot = hydrated.slots[hydrated.activeSlotId] || Object.values(hydrated.slots).find((s) => s && s.state);
+    if (!srcSlot || !srcSlot.state) throw new Error("Im Backup wurde kein gefüllter Slot gefunden.");
+    const migrated = relinkLegacyVocab(srcSlot.state, baseVocab);
+    saveStateToSlot(container, targetSlotId, migrated);
+    if (activateAfter) container.activeSlotId = targetSlotId;
+    saveContainer(container);
+    return {
+      mode: "single",
+      wordCount: Object.keys(migrated.vocabProgress || {}).length,
+      customCount: (migrated.customWords || []).length,
+      activeState: container.slots[container.activeSlotId].state
+    };
+  }
+
+  // Case B: Single profile / legacy export (from any older FluencyLoop version)
+  const slotName = container.slots[targetSlotId]?.name || "Importierter Stand";
+  const migrated = migrateLegacyState(parsed, slotName, baseVocab);
+  saveStateToSlot(container, targetSlotId, migrated);
+  if (activateAfter) container.activeSlotId = targetSlotId;
+  saveContainer(container);
+  return {
+    mode: "single",
+    wordCount: Object.keys(migrated.vocabProgress || {}).length,
+    customCount: (migrated.customWords || []).length,
+    activeState: container.slots[container.activeSlotId].state
+  };
 }
 
 export function createDefaultContainer() {
   return {
-    version: 3,
+    version: 4,
     savedAt: Date.now(),
     activeSlotId: "slot_1",
     sharedCustomWords: [],
@@ -417,7 +600,12 @@ export function createDefaultContainer() {
 
 export function scanLegacyLocalStorage() {
   const found = [];
-  for (const key of LEGACY_KEYS) {
+  const seenKeys = new Set(LEGACY_KEYS);
+  // Also auto-discover any other localStorage key mentioning fluencyloop
+  for (const k of SafeStorage.allKeys()) {
+    if (k !== STORE_KEY && k.toLowerCase().includes("fluencyloop")) seenKeys.add(k);
+  }
+  for (const key of seenKeys) {
     const rawStr = SafeStorage.get(key);
     if (!rawStr) continue;
     try {
@@ -448,7 +636,6 @@ export function loadContainer() {
   return container;
 }
 
-// Async load that checks IndexedDB (500ms timeout) and picks whichever store is newer/complete
 export async function loadContainerAsync() {
   const lsContainer = loadContainer();
   const idbRaw = await idbGet(1500);
@@ -458,8 +645,8 @@ export async function loadContainerAsync() {
       const lsTs = Number(lsContainer.savedAt) || Number(lsContainer.slots[lsContainer.activeSlotId]?.updatedAt) || 0;
       const idbTs = Number(idbContainer.savedAt) || Number(idbContainer.slots[idbContainer.activeSlotId]?.updatedAt) || 0;
       const lsSt = lsContainer.slots[lsContainer.activeSlotId]?.state;
-      const lsWords = Object.keys(lsSt?.vocabProgress || {}).length + (lsSt?.customWords?.length || 0) + (lsSt?.catalogWords?.length || 0);
       const idbSt = idbContainer.slots[idbContainer.activeSlotId]?.state;
+      const lsWords = Object.keys(lsSt?.vocabProgress || {}).length + (lsSt?.customWords?.length || 0) + (lsSt?.catalogWords?.length || 0);
       const idbWords = Object.keys(idbSt?.vocabProgress || {}).length + (idbSt?.customWords?.length || 0) + (idbSt?.catalogWords?.length || 0);
       if (idbTs >= lsTs || idbWords > lsWords) {
         lastStorageBackend = "IndexedDB";
@@ -481,7 +668,6 @@ export function saveContainer(container) {
   const packed = buildPackedPayload(container);
   container.sharedCustomWords = packed.sharedCustomWords.map(unpackWordEntry);
 
-  // 1. Try compact deduplicated LocalStorage first (instant sync)
   let lsOk = false;
   try {
     lsOk = SafeStorage.set(STORE_KEY, JSON.stringify(packed));
@@ -489,7 +675,6 @@ export function saveContainer(container) {
     lsOk = false;
   }
 
-  // 2. Always mirror asynchronously to IndexedDB (unlimited capacity for 15,000+ words)
   idbSet(packed, 2000).then((idbOk) => {
     if (idbOk && !lsOk) lastStorageBackend = "IndexedDB (Großspeicher)";
     else if (idbOk && lsOk) lastStorageBackend = "IndexedDB + Local";
@@ -505,7 +690,7 @@ export function saveContainer(container) {
 function updateSaveBadge(slot) {
   const statusEl = document.getElementById("save-status");
   if (statusEl && slot) {
-    statusEl.textContent = `✓ ${fmtTime(slot.updatedAt)} · ${slot.name} (${lastStorageBackend})`;
+    statusEl.textContent = `✓ ${fmtTime(slot.updatedAt)} · ${slot.name}`;
   }
 }
 
@@ -520,11 +705,11 @@ export function saveStateToSlot(container, targetSlotId, currentState) {
   return true;
 }
 
-export function loadSlotAsActive(container, slotId) {
+export function loadSlotAsActive(container, slotId, baseVocab = null) {
   const slot = container.slots[slotId];
   if (!slot || !slot.state) return null;
   container.activeSlotId = slotId;
-  slot.state = migrateLegacyState(slot.state, slot.name);
+  slot.state = migrateLegacyState(slot.state, slot.name, baseVocab);
   saveContainer(container);
   return slot.state;
 }

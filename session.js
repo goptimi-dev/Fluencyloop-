@@ -1,6 +1,6 @@
-import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=4";
-import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=4";
-import { getWeakGrammarTopics, updateStreak } from "./scoring.js?v=4";
+import { shuffle, sentenceSimilarity, normalizeText, wordDiffHtml } from "./utils.js?v=7";
+import { getAllCatalogWords, isWordDue, recordWordReview, addWordToActive } from "./srs.js?v=7";
+import { getWeakGrammarTopics, updateStreak, getEffectiveGrammarData, recordDailyXp } from "./scoring.js?v=7";
 
 export const DURATION_TASKS = { 5: 7, 10: 14, 15: 21, 30: 38 };
 
@@ -184,7 +184,8 @@ export function buildAdaptiveSession(baseVocab, grammarData, state, minutes = 10
     tasks.push(createVocabTask(w, allWords, dir, dir === "translate_de_en" ? "🇩🇪→🇬🇧 Aktive Satz-Übersetzung" : "🇬🇧→🇩🇪 Satz-Verständnis"));
   }
 
-  const weakTopics = getWeakGrammarTopics(grammarData, state, 6);
+  const effGram = getEffectiveGrammarData(grammarData, state);
+  const weakTopics = getWeakGrammarTopics(effGram, state, 6);
   for (let i = 0; i < gramSlots && weakTopics.length > 0; i++) {
     const item = weakTopics[i % weakTopics.length];
     const ex = item.topic.exercises[i % item.topic.exercises.length];
@@ -247,7 +248,8 @@ export function buildVocabModeSession(baseVocab, state, mode, customWordList = n
   return createSessionState({ title, minutes, tasks });
 }
 
-export function buildGrammarSession(grammarData, state, { topicId = null, clusterId = null, blindMode = null, customClusters = [] }) {
+export function buildGrammarSession(rawGrammarData, state, { topicId = null, clusterId = null, blindMode = null, customClusters = [] }) {
+  const grammarData = getEffectiveGrammarData(rawGrammarData, state);
   let topics = [];
   let title = "Grammatik-Training";
   let blind = false;
@@ -346,6 +348,9 @@ export function evaluateTaskAnswer(session, state, userAnswer) {
 
   // Persist into SRS / grammar stats / 90-day answer log
   updateStreak(state);
+  let comboNow = 0;
+  for (let ci = session.results.length - 1; ci >= 0; ci--) { if (session.results[ci].ok) comboNow++; else break; }
+  const xpGained = recordDailyXp(state, ok, ok ? comboNow + 1 : 0);
   if (task.wordId) {
     recordWordReview(state, task.wordId, ok, task.level, task.area);
   } else if (task.topicId) {
@@ -375,6 +380,7 @@ export function evaluateTaskAnswer(session, state, userAnswer) {
     expected,
     diffHtml,
     explanation,
+    xpGained,
     task
   };
   session.answered = true;

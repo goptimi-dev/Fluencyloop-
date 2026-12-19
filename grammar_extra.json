@@ -1,0 +1,1204 @@
+{
+  "g_pres_simple_cont": [
+    {
+      "kind": "mc",
+      "q": "Right now, I ___ a quick email to my colleague.",
+      "opts": [
+        "write",
+        "am writing",
+        "writes",
+        "written"
+      ],
+      "ans": "am writing",
+      "exp": "Signalwort 'Right now' → Present Continuous."
+    },
+    {
+      "kind": "gap",
+      "q": "Water ___ (boil) at 100 degrees Celsius.",
+      "ans": [
+        "boils"
+      ],
+      "exp": "Naturgesetz / allgemeiner Fakt → Present Simple (boils)."
+    },
+    {
+      "kind": "mc",
+      "q": "Usually she cycles, but this week she ___ the bus because of the ice.",
+      "opts": [
+        "takes",
+        "is taking",
+        "take",
+        "took"
+      ],
+      "ans": "is taking",
+      "exp": "Vorübergehende Phase ('this week') → Present Continuous."
+    },
+    {
+      "kind": "mc",
+      "q": "This curry ___ incredible! What spices did you use?",
+      "opts": [
+        "is smelling",
+        "smells",
+        "smell",
+        "has smelled"
+      ],
+      "ans": "smells",
+      "exp": "Sinnes-/Zustandsverb 'smell' (= riechen nach) steht im Present Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "Why ___ (you / wear) a thick coat indoors? Are you cold?",
+      "ans": [
+        "are you wearing"
+      ],
+      "exp": "Gerade jetzt sichtbare Handlung → Present Continuous Frage."
+    }
+  ],
+  "g_past_simple_cont": [
+    {
+      "kind": "mc",
+      "q": "I dropped my phone while I ___ down the stairs.",
+      "opts": [
+        "ran",
+        "was running",
+        "have run",
+        "run"
+      ],
+      "ans": "was running",
+      "exp": "Hintergrundhandlung mit 'while' → Past Continuous."
+    },
+    {
+      "kind": "gap",
+      "q": "Last Sunday we ___ (swim) sixty laps at the pool.",
+      "ans": [
+        "swam"
+      ],
+      "exp": "Abgeschlossene Handlung ('Last Sunday') → unregelmäßig: swim – swam."
+    },
+    {
+      "kind": "mc",
+      "q": "The sun ___ and birds were singing when we arrived at the garden.",
+      "opts": [
+        "shone",
+        "was shining",
+        "shines",
+        "has shone"
+      ],
+      "ans": "was shining",
+      "exp": "Atmosphärische Hintergrundbeschreibung → Past Continuous."
+    },
+    {
+      "kind": "mc",
+      "q": "She ___ her keys, locked the door, and hurried to the station.",
+      "opts": [
+        "was grabbing",
+        "grabbed",
+        "has grabbed",
+        "grabs"
+      ],
+      "ans": "grabbed",
+      "exp": "Aufeinanderfolgende abgeschlossene Handlungen → Past Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "They ___ (not / listen) when the announcer changed the platform.",
+      "ans": [
+        "were not listening",
+        "weren't listening"
+      ],
+      "exp": "Verneinte laufende Hintergrundhandlung → weren't listening."
+    }
+  ],
+  "g_pres_perf_past": [
+    {
+      "kind": "mc",
+      "q": "We ___ to this neighborhood three years ago.",
+      "opts": [
+        "have moved",
+        "moved",
+        "were moving",
+        "move"
+      ],
+      "ans": "moved",
+      "exp": "Signalwort 'ago' verlangt zwingend Past Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "Have you ___ (ever / try) playing pickleball indoors?",
+      "ans": [
+        "ever tried"
+      ],
+      "exp": "Lebenserfahrung bis heute ('ever') → Present Perfect."
+    },
+    {
+      "kind": "mc",
+      "q": "I ___ my backup yet, so let me export it first.",
+      "opts": [
+        "didn't save",
+        "haven't saved",
+        "don't save",
+        "wasn't saving"
+      ],
+      "ans": "haven't saved",
+      "exp": "Signalwort 'yet' im verneinten Satz → Present Perfect."
+    },
+    {
+      "kind": "mc",
+      "q": "When ___ you start learning English?",
+      "opts": [
+        "have",
+        "did",
+        "were",
+        "do"
+      ],
+      "ans": "did",
+      "exp": "Fragen mit 'When' zielen auf einen festen Zeitpunkt → Past Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "So far this month, he ___ (complete) twelve practice sessions.",
+      "ans": [
+        "has completed"
+      ],
+      "exp": "'So far this month' dauert noch an → Present Perfect."
+    }
+  ],
+  "g_pres_perf_cont": [
+    {
+      "kind": "mc",
+      "q": "My hands are covered in clay because I ___ pottery all evening.",
+      "opts": [
+        "made",
+        "have been making",
+        "make",
+        "am making"
+      ],
+      "ans": "have been making",
+      "exp": "Sichtbare Spur einer gerade beendeten längeren Tätigkeit → Present Perfect Continuous."
+    },
+    {
+      "kind": "gap",
+      "q": "How long have you ___ (wait) for the regional train?",
+      "ans": [
+        "been waiting"
+      ],
+      "exp": "Dauer bis zum Jetzt ('How long') → have been waiting."
+    },
+    {
+      "kind": "mc",
+      "q": "She ___ three cups of green tea already this morning.",
+      "opts": [
+        "has been drinking",
+        "has drunk",
+        "drank",
+        "is drinking"
+      ],
+      "ans": "has drunk",
+      "exp": "Konkrete abgeschlossene Menge ('three cups') → Present Perfect Simple."
+    },
+    {
+      "kind": "mc",
+      "q": "We ___ on this modular version since last weekend.",
+      "opts": [
+        "work",
+        "worked",
+        "have been working",
+        "are working"
+      ],
+      "ans": "have been working",
+      "exp": "'since last weekend' + laufende Aktivität → Present Perfect Continuous."
+    },
+    {
+      "kind": "gap",
+      "q": "I ___ (know) my neighbor for six years.",
+      "ans": [
+        "have known",
+        "'ve known"
+      ],
+      "exp": "Zustandsverb 'know' bildet KEIN Continuous → Present Perfect Simple."
+    }
+  ],
+  "g_past_perfect": [
+    {
+      "kind": "mc",
+      "q": "She couldn't get into the apartment because she ___ her keys inside.",
+      "opts": [
+        "left",
+        "had left",
+        "has left",
+        "was leaving"
+      ],
+      "ans": "had left",
+      "exp": "Das Liegenlassen geschah VOR dem Vor-der-Tür-Stehen → Past Perfect."
+    },
+    {
+      "kind": "gap",
+      "q": "By the time the DJ started, almost everyone ___ (arrive).",
+      "ans": [
+        "had arrived"
+      ],
+      "exp": "Signalphrase 'By the time' + Vergangenheit → Past Perfect."
+    },
+    {
+      "kind": "mc",
+      "q": "He felt relaxed because he ___ his presentation the night before.",
+      "opts": [
+        "practiced",
+        "had practiced",
+        "has practiced",
+        "was practicing"
+      ],
+      "ans": "had practiced",
+      "exp": "Vorhandlung am Vorabend ('the night before') → Past Perfect."
+    },
+    {
+      "kind": "mc",
+      "q": "I realized we ___ at a workshop two years earlier.",
+      "opts": [
+        "met",
+        "had met",
+        "have met",
+        "were meeting"
+      ],
+      "ans": "had met",
+      "exp": "Treffen lag zeitlich vor dem Erkennen ('realized') → Past Perfect."
+    },
+    {
+      "kind": "gap",
+      "q": "Before I updated the browser, the speaker button ___ (never / fail).",
+      "ans": [
+        "had never failed"
+      ],
+      "exp": "Erfahrung vor einem vergangenen Zeitpunkt → had never failed."
+    }
+  ],
+  "g_future_forms": [
+    {
+      "kind": "mc",
+      "q": "I've already bought the ingredients – tonight I ___ roasted cauliflower.",
+      "opts": [
+        "will cook",
+        "am going to cook",
+        "cook",
+        "cooked"
+      ],
+      "ans": "am going to cook",
+      "exp": "Bereits gefasster Plan mit Vorbereitung → going to."
+    },
+    {
+      "kind": "gap",
+      "q": "The night train to Zurich ___ (leave) at 23:14.",
+      "ans": [
+        "leaves"
+      ],
+      "exp": "Fester Fahrplan / Timetable → Present Simple!"
+    },
+    {
+      "kind": "mc",
+      "q": "I promise I ___ you the updated file right after dinner.",
+      "opts": [
+        "am sending",
+        "will send",
+        "am going to send",
+        "send"
+      ],
+      "ans": "will send",
+      "exp": "Versprechen ('promise') → will + Infinitiv."
+    },
+    {
+      "kind": "mc",
+      "q": "Watch out! That jar is sliding – it ___!",
+      "opts": [
+        "will fall",
+        "is going to fall",
+        "falls",
+        "is falling"
+      ],
+      "ans": "is going to fall",
+      "exp": "Unmittelbares, sichtbares Anzeichen → going to."
+    },
+    {
+      "kind": "gap",
+      "q": "We ___ (play) doubles with two friends at 6 p.m. on Friday.",
+      "ans": [
+        "are playing",
+        "'re playing"
+      ],
+      "exp": "Fest verabredeter Termin → Present Continuous."
+    }
+  ],
+  "g_cond_0_1": [
+    {
+      "kind": "mc",
+      "q": "If you ___ regularly, you remember vocabulary much longer.",
+      "opts": [
+        "will review",
+        "review",
+        "reviewed",
+        "would review"
+      ],
+      "ans": "review",
+      "exp": "Allgemeine Gesetzmäßigkeit (Zero Conditional) → Present Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "If it ___ (not / rain) tomorrow, we will ride to the park.",
+      "ans": [
+        "doesn't rain",
+        "does not rain"
+      ],
+      "exp": "First Conditional: Present Simple im If-Satz (kein 'will'!)."
+    },
+    {
+      "kind": "mc",
+      "q": "I'll call you as soon as the train ___ in Frankfurt.",
+      "opts": [
+        "will arrive",
+        "arrives",
+        "arrived",
+        "is arriving"
+      ],
+      "ans": "arrives",
+      "exp": "Nach Zeitkonjunktionen ('as soon as', 'when') steht statt 'will' Present Simple."
+    },
+    {
+      "kind": "mc",
+      "q": "Unless we ___ early, we won't get a free court.",
+      "opts": [
+        "leave",
+        "don't leave",
+        "will leave",
+        "left"
+      ],
+      "ans": "leave",
+      "exp": "'Unless' = 'if not' → danach positives Verb im Present Simple."
+    },
+    {
+      "kind": "gap",
+      "q": "If you press the speaker icon, the browser ___ (read) the sentence aloud.",
+      "ans": [
+        "reads",
+        "will read"
+      ],
+      "exp": "Zero oder First Conditional passt beides (reads / will read)."
+    }
+  ],
+  "g_cond_2": [
+    {
+      "kind": "mc",
+      "q": "If I ___ closer to the sea, I would swim outdoors every day.",
+      "opts": [
+        "live",
+        "lived",
+        "would live",
+        "have lived"
+      ],
+      "ans": "lived",
+      "exp": "Irrealer Wunsch in der Gegenwart → Past Simple im If-Satz."
+    },
+    {
+      "kind": "gap",
+      "q": "What would you change if you ___ (design) this app from scratch?",
+      "ans": [
+        "designed"
+      ],
+      "exp": "Second Conditional → Past Simple im If-Satz."
+    },
+    {
+      "kind": "mc",
+      "q": "We ___ take the ferry if it didn't take fourteen hours.",
+      "opts": [
+        "will",
+        "would",
+        "did",
+        "had"
+      ],
+      "ans": "would",
+      "exp": "Hauptsatz des Second Conditional → would + Infinitiv."
+    },
+    {
+      "kind": "mc",
+      "q": "If he ___ more time, he could learn Spanish too.",
+      "opts": [
+        "would have",
+        "has",
+        "had",
+        "having"
+      ],
+      "ans": "had",
+      "exp": "Kein 'would' im If-Satz → 'If he had'."
+    },
+    {
+      "kind": "gap",
+      "q": "If I ___ (be) in your shoes, I'd export a backup first.",
+      "ans": [
+        "were"
+      ],
+      "exp": "Feste Wendung im Second Conditional: 'If I were in your shoes'."
+    }
+  ],
+  "g_cond_3_mixed": [
+    {
+      "kind": "mc",
+      "q": "If she ___ the earlier connection, she wouldn't have missed the talk.",
+      "opts": [
+        "took",
+        "had taken",
+        "would have taken",
+        "has taken"
+      ],
+      "ans": "had taken",
+      "exp": "Third Conditional (unveränderliche Vergangenheit) → Past Perfect im If-Satz."
+    },
+    {
+      "kind": "gap",
+      "q": "If I had invested in that ETF ten years ago, I ___ (be) much richer today.",
+      "ans": [
+        "would be"
+      ],
+      "exp": "Mixed Conditional: vergangene Ursache + Folge HEUTE ('today') → would be."
+    },
+    {
+      "kind": "mc",
+      "q": "They wouldn't have lost their data if they ___ IndexedDB.",
+      "opts": [
+        "used",
+        "had used",
+        "would use",
+        "have used"
+      ],
+      "ans": "had used",
+      "exp": "Third Conditional → had + V3 im If-Satz."
+    },
+    {
+      "kind": "mc",
+      "q": "___ the instructions carefully, I wouldn't have made that mistake.",
+      "opts": [
+        "If I read",
+        "Had I read",
+        "Would I have read",
+        "Did I read"
+      ],
+      "ans": "Had I read",
+      "exp": "C1-Inversion ohne 'if': Had I read = If I had read."
+    },
+    {
+      "kind": "gap",
+      "q": "We would have played outside if the court ___ (not / be) wet.",
+      "ans": [
+        "hadn't been",
+        "had not been"
+      ],
+      "exp": "Verneintes Past Perfect im Third Conditional → hadn't been."
+    }
+  ],
+  "g_wish_regret": [
+    {
+      "kind": "mc",
+      "q": "I wish I ___ remember irregular verbs without looking them up.",
+      "opts": [
+        "can",
+        "could",
+        "will",
+        "would have"
+      ],
+      "ans": "could",
+      "exp": "Gegenwartswunsch mit 'can' → wish + could."
+    },
+    {
+      "kind": "gap",
+      "q": "If only we ___ (book) the night train seats earlier!",
+      "ans": [
+        "had booked"
+      ],
+      "exp": "Bedauern über die Vergangenheit → If only + Past Perfect."
+    },
+    {
+      "kind": "mc",
+      "q": "I wish my phone ___ autocorrecting English words into German!",
+      "opts": [
+        "stops",
+        "would stop",
+        "stopped",
+        "had stopped"
+      ],
+      "ans": "would stop",
+      "exp": "Genervter Wunsch nach Verhaltensänderung → wish + would."
+    },
+    {
+      "kind": "mc",
+      "q": "He wishes he ___ so much coffee after four o'clock yesterday.",
+      "opts": [
+        "didn't drink",
+        "hadn't drunk",
+        "wouldn't drink",
+        "doesn't drink"
+      ],
+      "ans": "hadn't drunk",
+      "exp": "Bedauern über gestern → wish + Past Perfect (hadn't drunk)."
+    },
+    {
+      "kind": "gap",
+      "q": "Sometimes I wish the weekend ___ (be) three days long.",
+      "ans": [
+        "were",
+        "was"
+      ],
+      "exp": "Gegenwartswunsch → wish + were (formell Standard) / was."
+    }
+  ],
+  "g_articles": [
+    {
+      "kind": "mc",
+      "q": "She gave ___ useful presentation about agile coaching.",
+      "opts": [
+        "an",
+        "a",
+        "the",
+        "-"
+      ],
+      "ans": "a",
+      "exp": "'useful' beginnt mit dem Konsonantenlaut /j/ ('juhs-fəl') → 'a useful'!"
+    },
+    {
+      "kind": "gap",
+      "q": "I usually drink ___ green tea instead of coffee. (Artikel oder '-')",
+      "ans": [
+        "-",
+        "kein Artikel",
+        ""
+      ],
+      "exp": "Allgemeiner unzählbarer Stoff → Nullartikel (kein Artikel)."
+    },
+    {
+      "kind": "mc",
+      "q": "We spent two hours walking along ___ Main River.",
+      "opts": [
+        "a",
+        "an",
+        "the",
+        "-"
+      ],
+      "ans": "the",
+      "exp": "Flüsse, Meere und Gebirge stehen im Englischen immer mit 'the'."
+    },
+    {
+      "kind": "mc",
+      "q": "He works as ___ Scrum Master in Frankfurt.",
+      "opts": [
+        "the",
+        "a",
+        "an",
+        "-"
+      ],
+      "ans": "a",
+      "exp": "Vor Berufsbezeichnungen steht im Englischen zwingend 'a / an'!"
+    },
+    {
+      "kind": "gap",
+      "q": "It took ___ hour to organize all the files.",
+      "ans": [
+        "an"
+      ],
+      "exp": "Das H in 'hour' ist stumm → Vokal-Laut → 'an hour'."
+    }
+  ],
+  "g_quantifiers": [
+    {
+      "kind": "mc",
+      "q": "We have ___ feedback from testers, which is super helpful.",
+      "opts": [
+        "many",
+        "a lot of",
+        "a few",
+        "several"
+      ],
+      "ans": "a lot of",
+      "exp": "'feedback' ist unzählbar → 'a lot of' (nicht many/a few/several)."
+    },
+    {
+      "kind": "gap",
+      "q": "There is very ___ (little/few) sugar in this homemade curry.",
+      "ans": [
+        "little"
+      ],
+      "exp": "'sugar' ist unzählbar → little."
+    },
+    {
+      "kind": "mc",
+      "q": "Luckily, I still have ___ minutes left to finish this quiz.",
+      "opts": [
+        "few",
+        "a few",
+        "little",
+        "a little"
+      ],
+      "ans": "a few",
+      "exp": "Zählbar ('minutes') + positiv ('Luckily, noch ein paar') → a few."
+    },
+    {
+      "kind": "mc",
+      "q": "Could you share ___ of your favorite podcasts?",
+      "opts": [
+        "much",
+        "a little",
+        "some",
+        "an"
+      ],
+      "ans": "some",
+      "exp": "Plural 'podcasts' + freundliche Bitte → some."
+    },
+    {
+      "kind": "gap",
+      "q": "The news ___ (is/are) really encouraging today!",
+      "ans": [
+        "is"
+      ],
+      "exp": "'news' ist im Englischen immer Singular & unzählbar → 'The news is'!"
+    }
+  ],
+  "g_comparatives": [
+    {
+      "kind": "mc",
+      "q": "This paddle feels much ___ balanced than my old one.",
+      "opts": [
+        "more",
+        "most",
+        "better",
+        "as"
+      ],
+      "ans": "more",
+      "exp": "Mehrsilbiges Partizip-Adjektiv 'balanced' → more balanced than."
+    },
+    {
+      "kind": "gap",
+      "q": "The ___ (early) we start, the sooner we finish.",
+      "ans": [
+        "earlier"
+      ],
+      "exp": "Je ... desto ... = 'The + Komparativ, the + Komparativ' → earlier."
+    },
+    {
+      "kind": "mc",
+      "q": "She speaks English remarkably ___.",
+      "opts": [
+        "fluent",
+        "fluently",
+        "more fluent",
+        "fluency"
+      ],
+      "ans": "fluently",
+      "exp": "Beschreibt das Verb 'speaks' → Adverb: fluently."
+    },
+    {
+      "kind": "mc",
+      "q": "Cycling isn't ___ tiring as I expected.",
+      "opts": [
+        "so",
+        "as",
+        "more",
+        "than"
+      ],
+      "ans": "as",
+      "exp": "Vergleichsstruktur: 'not as ... as'."
+    },
+    {
+      "kind": "gap",
+      "q": "That was the ___ (good) concert I have attended all year.",
+      "ans": [
+        "best"
+      ],
+      "exp": "Unregelmäßiger Superlativ: good – better – best."
+    }
+  ],
+  "g_gerund_inf": [
+    {
+      "kind": "mc",
+      "q": "Would you mind ___ the window? It's a bit warm.",
+      "opts": [
+        "to open",
+        "opening",
+        "open",
+        "opened"
+      ],
+      "ans": "opening",
+      "exp": "Nach 'mind' steht immer das Gerund (-ing)."
+    },
+    {
+      "kind": "gap",
+      "q": "Don't forget ___ (export) your save slot before resetting.",
+      "ans": [
+        "to export"
+      ],
+      "exp": "'forget to do' = etwas Nötiges nicht vergessen (Zukunft)."
+    },
+    {
+      "kind": "mc",
+      "q": "He avoided ___ directly by changing the subject.",
+      "opts": [
+        "to answer",
+        "answering",
+        "answer",
+        "answered"
+      ],
+      "ans": "answering",
+      "exp": "Nach 'avoid' folgt zwingend -ing."
+    },
+    {
+      "kind": "mc",
+      "q": "She is really good at ___ complex rules clearly.",
+      "opts": [
+        "explain",
+        "to explain",
+        "explaining",
+        "explained"
+      ],
+      "ans": "explaining",
+      "exp": "Nach Präpositionen ('at') steht immer das Gerund (-ing)."
+    },
+    {
+      "kind": "gap",
+      "q": "I stopped ___ (buy) fresh coriander on my way home.",
+      "ans": [
+        "to buy"
+      ],
+      "exp": "'stop to do' = anhalten, UM etwas zu tun."
+    }
+  ],
+  "g_modals_present": [
+    {
+      "kind": "mc",
+      "q": "You ___ pay anything – GitHub Pages is free for static sites.",
+      "opts": [
+        "mustn't",
+        "don't have to",
+        "shouldn't",
+        "can't"
+      ],
+      "ans": "don't have to",
+      "exp": "'nicht müssen / nicht nötig' = don't have to."
+    },
+    {
+      "kind": "gap",
+      "q": "Passengers ___ (must / not) cross the yellow safety line.",
+      "ans": [
+        "mustn't",
+        "must not"
+      ],
+      "exp": "Strenges Verbot → mustn't / must not."
+    },
+    {
+      "kind": "mc",
+      "q": "You ___ try lowering the playback speed to 0.75x if it's too fast.",
+      "opts": [
+        "must",
+        "could",
+        "have",
+        "ought"
+      ],
+      "ans": "could",
+      "exp": "Sanfter Vorschlag / Möglichkeit → could (ohne 'to')."
+    },
+    {
+      "kind": "mc",
+      "q": "We ___ to check whether the backup loaded correctly.",
+      "opts": [
+        "should",
+        "must",
+        "ought",
+        "could"
+      ],
+      "ans": "ought",
+      "exp": "Nur 'ought' steht mit 'to' ('ought to check')."
+    },
+    {
+      "kind": "gap",
+      "q": "Do I ___ (have) to create a new repository for every update?",
+      "ans": [
+        "have"
+      ],
+      "exp": "Frage mit 'Do I...' verlangt 'have to' (nicht 'must')."
+    }
+  ],
+  "g_modals_past": [
+    {
+      "kind": "mc",
+      "q": "Look at the wet streets – it ___ rained heavily overnight.",
+      "opts": [
+        "must have",
+        "should have",
+        "can't have",
+        "would have"
+      ],
+      "ans": "must have",
+      "exp": "Nahezu sichere Schlussfolgerung aus Beweisen → must have + V3."
+    },
+    {
+      "kind": "gap",
+      "q": "You ___ (need / not) have worried – the upload worked fine!",
+      "ans": [
+        "needn't",
+        "need not"
+      ],
+      "exp": "'needn't have + V3' = etwas getan, was im Nachhinein unnötig war."
+    },
+    {
+      "kind": "mc",
+      "q": "I can't find my bottle; I ___ left it at the sports hall.",
+      "opts": [
+        "must",
+        "might have",
+        "should have",
+        "can't have"
+      ],
+      "ans": "might have",
+      "exp": "Unsichere Vermutung über die Vergangenheit → might/could have + V3."
+    },
+    {
+      "kind": "mc",
+      "q": "He ___ known the answer – he looked completely surprised!",
+      "opts": [
+        "mustn't have",
+        "can't have",
+        "shouldn't have",
+        "might have"
+      ],
+      "ans": "can't have",
+      "exp": "Logische Unmöglichkeit in der Vergangenheit → can't have + V3."
+    },
+    {
+      "kind": "gap",
+      "q": "We ___ (should / test) the speaker button on Android right away.",
+      "ans": [
+        "should have tested"
+      ],
+      "exp": "Kritik / Einsicht über die Vergangenheit → should have + V3."
+    }
+  ],
+  "g_phrasal_verbs": [
+    {
+      "kind": "mc",
+      "q": "The music is a bit loud – could you ___ slightly?",
+      "opts": [
+        "turn down it",
+        "turn it down",
+        "turn down them",
+        "turned it down"
+      ],
+      "ans": "turn it down",
+      "exp": "Trennbares Phrasal Verb: Pronomen 'it' MUSS in die Mitte!"
+    },
+    {
+      "kind": "gap",
+      "q": "I accidentally ran ___ (into/over) an old colleague at the market.",
+      "ans": [
+        "into"
+      ],
+      "exp": "'run into someone' = jemanden zufällig treffen."
+    },
+    {
+      "kind": "mc",
+      "q": "They decided to ___ the outdoor tournament until next Sunday.",
+      "opts": [
+        "put off",
+        "put out",
+        "put up",
+        "put down"
+      ],
+      "ans": "put off",
+      "exp": "'put off' = verschieben / vertagen."
+    },
+    {
+      "kind": "mc",
+      "q": "Can you ___ the kids while I cook dinner?",
+      "opts": [
+        "look for",
+        "look after",
+        "look up",
+        "look into"
+      ],
+      "ans": "look after",
+      "exp": "'look after' = aufpassen auf / sich kümmern um."
+    },
+    {
+      "kind": "gap",
+      "q": "Please don't put it ___ (off/away) – let's fix that bug today.",
+      "ans": [
+        "off"
+      ],
+      "exp": "'put something off' = etwas aufschieben."
+    }
+  ],
+  "g_word_order": [
+    {
+      "kind": "mc",
+      "q": "Which sentence sounds most natural in English?",
+      "opts": [
+        "She played very well yesterday at the club.",
+        "She played very well at the club yesterday.",
+        "Yesterday played she at the club very well.",
+        "She at the club played yesterday very well."
+      ],
+      "ans": "She played very well at the club yesterday.",
+      "exp": "Art – Ort – Zeit (Manner – Place – Time): very well + at the club + yesterday."
+    },
+    {
+      "kind": "gap",
+      "q": "Position von 'already': Have you ___ finished the extra drills?",
+      "ans": [
+        "already"
+      ],
+      "exp": "Zwischen Hilfsverb ('have') und Vollverb ('finished') steht 'already'."
+    },
+    {
+      "kind": "mc",
+      "q": "Choose the right word order:",
+      "opts": [
+        "I also have downloaded the Kelly list.",
+        "I have also downloaded the Kelly list.",
+        "Also I have downloaded the Kelly list.",
+        "I have downloaded the Kelly list also."
+      ],
+      "ans": "I have also downloaded the Kelly list.",
+      "exp": "'also' steht nach dem ersten Hilfsverb ('have')."
+    },
+    {
+      "kind": "mc",
+      "q": "Which question order is correct?",
+      "opts": [
+        "Why did you choose this path?",
+        "Why you chose this path?",
+        "Why chose you this path?",
+        "Why did you chose this path?"
+      ],
+      "ans": "Why did you choose this path?",
+      "exp": "Fragewort + did + Subjekt + Infinitiv ('choose')."
+    },
+    {
+      "kind": "gap",
+      "q": "Seltenheits-Inversion (C1): Rarely ___ (have / I) seen such a clean update.",
+      "ans": [
+        "have I"
+      ],
+      "exp": "Nach negativem Adverb am Satzanfang ('Rarely') folgt Inversion: have I."
+    }
+  ],
+  "g_passive": [
+    {
+      "kind": "mc",
+      "q": "The extra grammar drills ___ saved directly in your browser.",
+      "opts": [
+        "is",
+        "are",
+        "be",
+        "have"
+      ],
+      "ans": "are",
+      "exp": "Plural Subjekt ('drills') + Present Simple Passiv → are saved."
+    },
+    {
+      "kind": "gap",
+      "q": "This app ___ (build) without any heavy framework.",
+      "ans": [
+        "was built",
+        "is built"
+      ],
+      "exp": "Passiv von 'build': was built (Vergangenheit) / is built (Zustand)."
+    },
+    {
+      "kind": "mc",
+      "q": "A backup slot ___ automatically created before switching paths.",
+      "opts": [
+        "is",
+        "does",
+        "has",
+        "was being"
+      ],
+      "ans": "is",
+      "exp": "Regelmäßiger Vorgang im Passiv → is created."
+    },
+    {
+      "kind": "mc",
+      "q": "I ___ a much clearer explanation during the review.",
+      "opts": [
+        "gave",
+        "was given",
+        "am giving",
+        "have gave"
+      ],
+      "ans": "was given",
+      "exp": "Persönliches Passiv ('Mir wurde gegeben') → I was given."
+    },
+    {
+      "kind": "gap",
+      "q": "The old JSON file must ___ (migrate) cleanly.",
+      "ans": [
+        "be migrated"
+      ],
+      "exp": "Modalverb + Passiv → must be + V3."
+    }
+  ],
+  "g_reported_speech": [
+    {
+      "kind": "mc",
+      "q": "Do you know what time ___?",
+      "opts": [
+        "does the train leave",
+        "the train leaves",
+        "leaves the train",
+        "is leaving the train"
+      ],
+      "ans": "the train leaves",
+      "exp": "Indirekte Frage → normale Aussagesatz-Wortstellung ohne 'does'."
+    },
+    {
+      "kind": "gap",
+      "q": "She asked me ___ (if/that) the speaker button worked on Android.",
+      "ans": [
+        "if",
+        "whether"
+      ],
+      "exp": "Indirekte Ja/Nein-Fragen werden mit 'if' oder 'whether' eingeleitet (nie 'that'!)."
+    },
+    {
+      "kind": "mc",
+      "q": "'I will fix it tonight,' he said. → He said he ___ it that night.",
+      "opts": [
+        "will fix",
+        "would fix",
+        "fixes",
+        "fixed"
+      ],
+      "ans": "would fix",
+      "exp": "Backshift nach 'said': will → would."
+    },
+    {
+      "kind": "mc",
+      "q": "She ___ that the new dashboard felt much calmer.",
+      "opts": [
+        "told",
+        "said",
+        "spoke",
+        "talked"
+      ],
+      "ans": "said",
+      "exp": "Ohne Personenobjekt direkt dahinter steht 'said' (bei 'told' bräuchte man 'told me')."
+    },
+    {
+      "kind": "gap",
+      "q": "Could you explain how ___ (this feature / work)?",
+      "ans": [
+        "this feature works"
+      ],
+      "exp": "Indirekte Frage → Subjekt vor Verb: 'how this feature works'."
+    }
+  ],
+  "g_relative_clauses": [
+    {
+      "kind": "mc",
+      "q": "The Kelly list, ___ covers about 9,000 words, is open source.",
+      "opts": [
+        "that",
+        "which",
+        "who",
+        "what"
+      ],
+      "ans": "which",
+      "exp": "Non-defining (zwischen Kommas) → für Sachen immer 'which', NIE 'that'!"
+    },
+    {
+      "kind": "gap",
+      "q": "That's the friend ___ (who/which) introduced me to pickleball.",
+      "ans": [
+        "who",
+        "that"
+      ],
+      "exp": "Für Personen in einem Defining Relative Clause → who (oder that)."
+    },
+    {
+      "kind": "mc",
+      "q": "This is the exact spot ___ we had our summer picnic.",
+      "opts": [
+        "which",
+        "where",
+        "that",
+        "what"
+      ],
+      "ans": "where",
+      "exp": "Ortsbezug ('an dem') → where."
+    },
+    {
+      "kind": "mc",
+      "q": "I didn't quite catch ___ you said just now.",
+      "opts": [
+        "that",
+        "which",
+        "what",
+        "who"
+      ],
+      "ans": "what",
+      "exp": "'what' bedeutet 'das, was' (kein Bezugswort davor!)."
+    },
+    {
+      "kind": "gap",
+      "q": "The author ___ (whose/who's) book I sold on Booklooker won a prize.",
+      "ans": [
+        "whose"
+      ],
+      "exp": "Besitzanzeigend ('dessen/deren') → whose (nicht who's = who is)."
+    }
+  ],
+  "g_preps_connectors": [
+    {
+      "kind": "mc",
+      "q": "___ feeling tired after work, I still completed a 5-minute loop.",
+      "opts": [
+        "Although",
+        "Despite",
+        "Even though",
+        "Because"
+      ],
+      "ans": "Despite",
+      "exp": "Vor Gerund (-ing) steht 'Despite' (oder 'In spite of')."
+    },
+    {
+      "kind": "gap",
+      "q": "She has worked at that company ___ (since/for) July 2019.",
+      "ans": [
+        "since"
+      ],
+      "exp": "Konkreter Startzeitpunkt ('July 2019') → since."
+    },
+    {
+      "kind": "mc",
+      "q": "The weather was chilly; ___, we enjoyed cycling along the river.",
+      "opts": [
+        "although",
+        "however",
+        "despite",
+        "while"
+      ],
+      "ans": "however",
+      "exp": "Satzadverb nach Semikolon mit Komma → however."
+    },
+    {
+      "kind": "mc",
+      "q": "We packed a thermos ___ we could drink hot tea at the park.",
+      "opts": [
+        "so that",
+        "in order to",
+        "because of",
+        "despite"
+      ],
+      "ans": "so that",
+      "exp": "Vor einem vollständigen Nebensatz mit Subjekt ('we could') → so that."
+    },
+    {
+      "kind": "gap",
+      "q": "The flight was canceled due ___ (to/of) heavy fog.",
+      "ans": [
+        "to"
+      ],
+      "exp": "Feste Verbindung: 'due TO' (= wegen)."
+    }
+  ]
+}

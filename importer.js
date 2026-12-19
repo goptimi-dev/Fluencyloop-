@@ -1,5 +1,5 @@
-import { LEVELS, uid, normalizeText } from "./utils.js?v=4";
-import { getAllCatalogWords, addWordToActive } from "./srs.js?v=4";
+import { LEVELS, uid, normalizeText } from "./utils.js?v=7";
+import { getAllCatalogWords, addWordToActive } from "./srs.js?v=7";
 
 export const SAMPLE_CSV = `en;de;level;type;ex;exDe;hook
 reliable;zuverlässig;B1;word;A modular setup is far more reliable.;Ein modularer Aufbau ist viel zuverlässiger.;Von rely on (sich verlassen auf)
